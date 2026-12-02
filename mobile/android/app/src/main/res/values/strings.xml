@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ata Wawé</string>
+    <string name="title_activity_main">Ata Wawé</string>
+    <string name="package_name">online.atawawe.app</string>
+    <string name="custom_url_scheme">online.atawawe.app</string>
+</resources>

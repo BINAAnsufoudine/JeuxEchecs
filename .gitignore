@@ -1,3 +1,15 @@
 .claude/
 fond_ecran/*.png
 fond_ecran/baniere/
+
+# Appli Android (Capacitor) : dépendances et copies générées
+mobile/node_modules/
+mobile/www/
+mobile/android/app/src/main/assets/public/
+mobile/android/app/src/main/assets/capacitor.config.json
+mobile/android/app/src/main/assets/capacitor.plugins.json
+mobile/android/capacitor-cordova-android-plugins/
+*.keystore
+*.jks
+mobile/android/keystore.properties
+mobile/.tmp/

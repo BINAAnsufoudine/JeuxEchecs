@@ -1,0 +1,8 @@
+{
+  "appId": "online.atawawe.app",
+  "appName": "Ata Wawé",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0f1a16"
+  }
+}
