@@ -346,7 +346,8 @@
   function openBeginnerTopic(id) {
     if (id === 'basics') return startTutorial(TR.TUTORIALS.find((chapter) => chapter.id === 'board'));
     if (id === 'check') return startTutorial(TR.TUTORIALS.find((chapter) => chapter.id === 'check'), false);
-    if (id === 'mate') return startMateLesson(TR.MATES.find((mate) => mate.id === 'couloir'));
+    // Échec et mat : d'abord l'explication (quand le roi est-il mat ?), puis la leçon sur le mat du couloir
+    if (id === 'mate') return TR.MATE_INTRO ? startTrainer({ title: TR.MATE_INTRO.title, theme: 'mat', resume: 'beginner:mate' }, TR.MATE_INTRO.steps.map((st) => ({ ...st })), () => { markTrain('beginner:mate'); startMateLesson(TR.MATES.find((mate) => mate.id === 'couloir')); }) : startMateLesson(TR.MATES.find((mate) => mate.id === 'couloir'));
     if (id === 'stalemate' || id === 'draws' || id === 'castling') return startTutorial(TR.TUTORIALS.find((chapter) => chapter.id === id), false);
     if (id === 'mate-patterns') { renderTrain('mates'); show('train'); return; }
     if (id === 'openings') { renderTrain('openings'); show('train'); return; }

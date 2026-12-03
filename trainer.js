@@ -321,5 +321,22 @@ window.TRAINER = (function () {
     ] },
   ];
 
-  return { MATES, ENDGAMES, OPENINGS, FAMOUS, TUTORIALS };
+  // « Échec et mat » du parcours débutant : à quel moment le roi est-il mat ? Les trois conditions, puis les trois
+  // façons d'échapper à un échec (fuir, prendre, s'interposer), puis deux mats à trouver
+  const MATE_INTRO = { title: L('Échec et mat', 'Checkmate'), steps: [
+    { text: L('Le roi est échec et mat quand trois choses sont vraies en même temps : 1) il est attaqué, donc en échec ; 2) il ne peut aller sur aucune case libre et non attaquée ; 3) aucune pièce de son camp ne peut prendre l’attaquant ni se placer entre les deux. Alors la partie est finie : celui qui donne le mat gagne.', 'The king is checkmated when three things are true at once: 1) it is attacked, so in check; 2) it cannot move to any free, unattacked square; 3) no piece of its side can capture the attacker or step in between. Then the game is over: whoever gives mate wins.') },
+    { text: L('Voici un mat. La tour attaque le roi noir (flèche rouge). Le roi ne peut pas fuir : f8 et h8 sont attaqués par la tour, et ses propres pions bloquent f7, g7 et h7. Aucune pièce noire ne peut prendre la tour ni se mettre devant. Les trois conditions sont réunies : échec et mat.', 'Here is a mate. The rook attacks the black king (red arrow). The king cannot escape: f8 and h8 are attacked by the rook, and its own pawns block f7, g7 and h7. No black piece can capture the rook or block. All three conditions are met: checkmate.'),
+      fen: '3R2k1/5ppp/8/8/8/8/8/6K1 b - - 0 1', marks: ['f8', 'h8', 'f7', 'g7', 'h7'], arrows: arrows([['d8', 'g8', 'red']]) },
+    { text: L('Presque la même position, mais le pion h7 n’est plus là. Le roi est en échec, mais il peut fuir en h7 (flèche verte) : ce n’est qu’un échec, pas un mat.', 'Almost the same position, but the h7 pawn is gone. The king is in check, but it can escape to h7 (green arrow): it is only check, not mate.'),
+      fen: '3R2k1/5pp1/8/8/8/8/8/6K1 b - - 0 1', arrows: arrows([['d8', 'g8', 'red'], ['g8', 'h7', 'green']]) },
+    { text: L('Ici, le roi ne peut pas fuir, mais la tour noire peut prendre la tour qui donne échec (flèche verte). Ce n’est donc pas un mat.', 'Here the king cannot escape, but the black rook can capture the checking rook (green arrow). So it is not mate.'),
+      fen: '3R2k1/5ppp/8/8/8/8/3r4/6K1 b - - 0 1', arrows: arrows([['d8', 'g8', 'red'], ['d2', 'd8', 'green']]) },
+    { text: L('Ici, ni fuite ni prise possible, mais le cavalier noir peut se placer entre la tour et le roi, en f8 (flèche verte). Il fait écran : ce n’est pas un mat.', 'Here there is no escape and no capture, but the black knight can step between the rook and the king, on f8 (green arrow). It blocks the check: it is not mate.'),
+      fen: '3R2k1/3n1ppp/8/8/8/8/8/6K1 b - - 0 1', arrows: arrows([['d8', 'g8', 'red'], ['d7', 'f8', 'green']]) },
+    { text: L('Retiens : face à un échec, on cherche toujours trois réponses : fuir, prendre, s’interposer. S’il n’y en a aucune, c’est échec et mat. Attention : si le roi n’est pas attaqué mais qu’aucun coup n’est possible, ce n’est pas un mat, c’est un pat, et la partie est nulle.', 'Remember: against a check, always look for three answers: escape, capture, block. If there is none, it is checkmate. Careful: if the king is not attacked but no move is possible, it is not mate but stalemate, and the game is a draw.') },
+    { text: L('À toi : donne échec et mat en un coup. Le roi noir est enfermé derrière ses pions.', 'Your turn: give checkmate in one move. The black king is trapped behind its pawns.'), fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', line: ['a1a8'], why: L('Échec et mat ! Le roi est attaqué, il ne peut pas fuir, et rien ne peut prendre la tour ni s’interposer.', 'Checkmate! The king is attacked, cannot escape, and nothing can capture the rook or block.'), wrong: L('Cherche l’échec sur la dernière rangée : le roi ne pourra pas s’échapper.', 'Look for the check on the back rank: the king will not be able to escape.') },
+    { text: L('Encore un : ton roi garde déjà g7 et h7. Donne le mat avec la dame.', 'One more: your king already guards g7 and h7. Give mate with the queen.'), fen: '7k/8/6K1/8/8/8/8/4Q3 w - - 0 1', line: ['e1e8'], why: L('Échec et mat ! La dame attaque le roi sur la dernière rangée, et ton roi lui ferme toutes les autres cases.', 'Checkmate! The queen attacks the king along the back rank, and your king closes every other square.'), wrong: L('Donne échec sur la dernière rangée, là où le roi ne pourra plus fuir.', 'Give check on the back rank, where the king can no longer escape.') },
+  ] };
+
+  return { MATES, ENDGAMES, OPENINGS, FAMOUS, TUTORIALS, MATE_INTRO };
 })();

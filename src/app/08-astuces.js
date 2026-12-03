@@ -834,6 +834,7 @@
     }
     if (kind === 'tutorial') startTutorial(TR.TUTORIALS.find((x) => x.id === id));
     else if (kind === 'mate') startMateLesson(TR.MATES.find((x) => x.id === id));
+    else if (kind === 'beginner') openBeginnerTopic(id);
     else if (kind === 'end') startEndgame(TR.ENDGAMES.find((x) => x.id === id));
     else if (kind === 'open') startOpening(TR.OPENINGS.find((x) => x.id === id));
     else if (kind === 'famous') startFamous(TR.FAMOUS.find((x) => x.id === id));
