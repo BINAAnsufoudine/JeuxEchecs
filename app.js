@@ -6277,7 +6277,14 @@
     const item = (key, title, sub, extra = '') => `<button type="button" class="btn replay-item" data-train="${key}"><strong>${escHtml(title)}${extra}</strong><span>${escHtml(sub)}</span></button>`;
     const ok = ' ✓';
     let html = `<p class="level-help">${TRAIN_HELP[section]}</p>${drillBox(section)}`;
-    if (section === 'tutorial') html += `<div class="replay-items tutorial-items">${BEGINNER_PATH.map((topic) => item(`beginner:${topic.id}`, `${topic.number}. ${topic.title}`, topic.description)).join('')}</div>`;
+    // Tutoriel : chaque partie des bases (l'échiquier, chaque pièce, l'attaque, le roque…) est visible et ouvrable
+    // directement, dans l'ordre ; puis les autres sujets du parcours
+    if (section === 'tutorial') {
+      const basics = BEGINNER_PATH.find((topic) => topic.id === 'basics');
+      html += `<h3 class="pz-section">${escHtml(`${basics.number}. ${L('Les bases', 'The basics')}`)}</h3><p class="level-help">${escHtml(basics.description)}</p>`;
+      html += `<div class="replay-items tutorial-items">${TR.TUTORIALS.map((chapter, i) => item(`tutorial:${chapter.id}`, `${basics.number}.${i + 1}. ${chapter.title}`, chapter.description, done[`tutorial:${chapter.id}`] ? ok : '')).join('')}</div>`;
+      html += `<h3 class="pz-section">${escHtml(L('Pour aller plus loin', 'Going further'))}</h3><div class="replay-items tutorial-items">${BEGINNER_PATH.filter((topic) => topic.id !== 'basics').map((topic) => item(`beginner:${topic.id}`, `${topic.number}. ${topic.title}`, topic.description)).join('')}</div>`;
+    }
     if (section === 'lesson') {
       const lesson = dailyLessonOfDay();
       const completed = LESSONS.filter((entry) => store.get('lessonsDone', {})[entry.theme]).length;
