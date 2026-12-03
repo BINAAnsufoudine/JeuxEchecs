@@ -1543,3 +1543,21 @@ body:has(#game.game-fullscreen) .mobile-menu-toggle { display: none !important; 
 /* Boutons jaunes : tout leur texte en noir (titres, sous-titres, petites lignes), sauf les pastilles de compte */
 .btn.primary :is(span, small, strong, b, em):not(.menu-badge):not(.menu-icon),
 .level-grid button.on :is(span, small, strong, b) { color: var(--accent-text); }
+
+/* Mode enfant : tout plus grand et plus lisible, et le parcours enfant en grosses cartes */
+body.kid-mode { font-size: 17px; }
+body.kid-mode .btn, body.kid-mode .act { font-size: 1.05rem; min-height: 52px; }
+body.kid-mode .coach .bubble, body.kid-mode #pz-prompt, body.kid-mode .status { font-size: 1.12rem; line-height: 1.55; }
+body.kid-mode .replay-item strong { font-size: 1.1rem; }
+.kid-progress { font-size: 1.5rem; margin: 6px 0 12px; }
+.kid-progress span { font-size: .95rem; color: var(--muted); margin-left: 8px; vertical-align: middle; }
+.kid-path .kid-stage { min-height: 72px; }
+.kid-path .kid-stage strong { font-size: 1.15rem; }
+.kid-path .kid-icon { font-size: 1.6rem; vertical-align: -4px; margin-right: 4px; }
+.kid-path .kid-stage.current { outline: 3px solid var(--accent); }
+.kid-path .kid-stage.done { opacity: .9; }
+.kid-path .kid-stage.locked { opacity: .55; filter: grayscale(.6); }
+.kid-home-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin: 0 0 14px; padding: 14px 18px; font-size: 1.2rem; font-weight: 800; text-align: left; }
+.kid-home-cta small { font-size: .85rem; font-weight: 600; }
+.kid-home-cta[hidden] { display: none; }
+@media (max-width: 999px) { #home .hero-top > .kid-home-cta { width: 100%; } }

@@ -55,6 +55,7 @@
     const line = homeAccQ('#home .home-topline'), profile = homeAccQ('.m-acc[data-m-acc="profile"]');
     if (!line || !profile) return;
     if (homeMobileMq.matches) profile.before(line); else homeAccQ('#home .home-dashboard').prepend(line);
+    const kidButton = document.getElementById('kid-home-cta'); if (kidButton) line.after(kidButton); // mode enfant
   }
   placeHomeGreeting();
   homeMobileMq.addEventListener('change', placeHomeGreeting);

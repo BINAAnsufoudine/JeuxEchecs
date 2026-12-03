@@ -483,6 +483,7 @@
     $('opt-sound').checked = settings.sound;
     $('opt-autoq').checked = settings.autoQueen;
     $('opt-voice').checked = settings.voice;
+    $('opt-kid').checked = !!settings.kidMode;
     $('opt-coach').checked = settings.coachEnabled;
     $('opt-lite').checked = settings.lite;
     $('opt-notify').checked = !!settings.notify && 'Notification' in window && Notification.permission === 'granted';
@@ -511,8 +512,8 @@
     el.className = `sync-status ${key}`;
     el.textContent = labels[key] || labels.local;
   }
-  function saveSettings() { store.set('settings', settings); applyTheme(); if (b3d) b3d.setLite(settings.lite); if (game) renderBoard(); voiceButton(); renderCoachProgram(); renderCoachDock(); if (!settings.voice) hush(); }
-  [['opt-moves', 'showMoves'], ['opt-coords', 'coords'], ['opt-sound', 'sound'], ['opt-autoq', 'autoQueen'], ['opt-voice', 'voice'], ['opt-coach', 'coachEnabled'], ['opt-lite', 'lite']].forEach(([id, key]) => {
+  function saveSettings() { store.set('settings', settings); applyTheme(); if (b3d) b3d.setLite(settings.lite); if (game) renderBoard(); voiceButton(); renderCoachProgram(); renderCoachDock(); if (!settings.voice) hush(); applyKidMode(); }
+  [['opt-moves', 'showMoves'], ['opt-coords', 'coords'], ['opt-sound', 'sound'], ['opt-autoq', 'autoQueen'], ['opt-voice', 'voice'], ['opt-kid', 'kidMode'], ['opt-coach', 'coachEnabled'], ['opt-lite', 'lite']].forEach(([id, key]) => {
     $(id).addEventListener('change', (e) => { settings[key] = e.target.checked; saveSettings(); });
   });
   $('opt-light-theme').addEventListener('change', (e) => { settings.colorTheme = e.target.checked ? 'light' : 'dark'; saveSettings(); });
@@ -2798,7 +2799,7 @@
     tts.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/[«»]/g, ''));
     u.lang = LOCALE; if (frVoice) u.voice = frVoice;
-    u.rate = 1.0; u.pitch = 0.9;
+    u.rate = settings.kidMode ? 0.85 : 1.0; u.pitch = 0.9; // mode enfant : voix plus lente
     const cues = (Array.isArray(cue) ? cue : cue ? [cue] : []).filter((item) => item.index >= 0);
     const cueTimers = new Map(), firedCues = new Set();
     const fireCue = (item) => {
@@ -3242,6 +3243,7 @@
     if (kind === 'tutorial') startTutorial(TR.TUTORIALS.find((x) => x.id === id));
     else if (kind === 'mate') startMateLesson(TR.MATES.find((x) => x.id === id));
     else if (kind === 'beginner') openBeginnerTopic(id);
+    else if (kind === 'kid') startKidStage(id);
     else if (kind === 'end') startEndgame(TR.ENDGAMES.find((x) => x.id === id));
     else if (kind === 'open') startOpening(TR.OPENINGS.find((x) => x.id === id));
     else if (kind === 'famous') startFamous(TR.FAMOUS.find((x) => x.id === id));
@@ -5609,6 +5611,7 @@
     const line = homeAccQ('#home .home-topline'), profile = homeAccQ('.m-acc[data-m-acc="profile"]');
     if (!line || !profile) return;
     if (homeMobileMq.matches) profile.before(line); else homeAccQ('#home .home-dashboard').prepend(line);
+    const kidButton = document.getElementById('kid-home-cta'); if (kidButton) line.after(kidButton); // mode enfant
   }
   placeHomeGreeting();
   homeMobileMq.addEventListener('change', placeHomeGreeting);
@@ -6200,9 +6203,10 @@
     }).catch(() => { box.innerHTML = `<p class="level-help">${L('Classement indisponible pour le moment.', 'Ranking unavailable right now.')}</p>`; });
   }
   let trainSection = 'daily';
-  const TRAIN_TITLES = L({ tutorial: 'Tutoriel débutant', lesson: 'Leçon du jour', daily: 'Défi du jour', mates: 'Les mats', endgames: 'Finales de base', openings: 'Ouvertures', famous: 'Devine le coup' },
-    { tutorial: 'Beginner tutorial', lesson: 'Lesson of the day', daily: 'Daily challenge', mates: 'Checkmates', endgames: 'Basic endgames', openings: 'Openings', famous: 'Guess the move' });
+  const TRAIN_TITLES = L({ kids: 'Parcours enfant', tutorial: 'Tutoriel débutant', lesson: 'Leçon du jour', daily: 'Défi du jour', mates: 'Les mats', endgames: 'Finales de base', openings: 'Ouvertures', famous: 'Devine le coup' },
+    { kids: 'Children’s path', tutorial: 'Beginner tutorial', lesson: 'Lesson of the day', daily: 'Daily challenge', mates: 'Checkmates', endgames: 'Basic endgames', openings: 'Openings', famous: 'Guess the move' });
   const TRAIN_HELP = L({
+    kids: 'Apprends les pièces une par une avec Maître Sissa : écoute son histoire, puis attrape les étoiles. Chaque étape réussie ouvre la suivante.',
     tutorial: 'Découvre les échecs à ton rythme : choisis librement un chapitre, apprends le vocabulaire et entraîne-toi sur l’échiquier. Chaque chapitre peut être repris quand tu veux.',
     lesson: 'Découvre une notion un peu au-dessus de ton niveau actuel. Les leçons déjà terminées ne sont pas reproposées ; un exercice adapté à ton niveau suit l’explication.',
     daily: 'Trois problèmes par jour. Ceux que tu ne trouves pas du premier coup te sont reproposés dans la journée. Réussis les trois pour prolonger ta série.',
@@ -6211,6 +6215,7 @@
     openings: 'Découvre les coups d\'une ouverture, puis rejoue-les de mémoire. Elles reviennent à réviser au bon moment.',
     famous: 'Prends la place d\'un champion dans sa partie la plus célèbre et devine ses coups.',
   }, {
+    kids: 'Learn the pieces one by one with Master Sissa: listen to his story, then catch the stars. Each stage you finish opens the next one.',
     tutorial: 'Discover chess at your own pace: choose any chapter, learn the vocabulary, and practise on the board. You can revisit each chapter whenever you like.',
     lesson: 'Discover a concept just above your current level. Completed lessons will not be repeated; an exercise adapted to your level follows the explanation.',
     daily: 'Three puzzles a day. The ones you miss at the first try come back later the same day. Solve all three to extend your streak.',
@@ -6283,6 +6288,7 @@
     let html = `<p class="level-help">${TRAIN_HELP[section]}</p>${drillBox(section)}`;
     // Tutoriel : chaque partie des bases (l'échiquier, chaque pièce, l'attaque, le roque…) est visible et ouvrable
     // directement, dans l'ordre ; puis les autres sujets du parcours ; tout est numéroté à la suite à partir de 1
+    if (section === 'kids') html += kidPathHtml();
     if (section === 'tutorial') {
       const basics = BEGINNER_PATH.find((topic) => topic.id === 'basics');
       html += `<h3 class="pz-section">${escHtml(L('Les bases', 'The basics'))}</h3><p class="level-help">${escHtml(basics.description)}</p>`;
@@ -6323,6 +6329,7 @@
     const b = e.target.closest('[data-train]'); if (!b) return;
     const [kind, id] = b.dataset.train.split(':');
     if (kind === 'beginner') return openBeginnerTopic(id);
+    if (kind === 'kid') return startKidStage(id);
     if (kind === 'drill') return startDrill(id, b.dataset.train.split(':')[2] || null);
     if (kind === 'lesson-day') return startDailyLesson();
     if (kind === 'tutorial') return startTutorial(TR.TUTORIALS.find((x) => x.id === id));
@@ -6563,7 +6570,7 @@
     if (kind === 'quests') return openShop();
     if (kind === 'resume') return resumeOpenLesson();
   });
-  $('btn-welcome').onclick = () => show('welcome');
+  $('btn-welcome').onclick = () => (settings.kidMode ? openKidPath() : show('welcome')); // mode enfant : droit au parcours enfant
   /* ---------- Administration : compte réservé au développeur, sans jeu ---------- */
   let adminSection = null, adminCache = null, adminQuery = '', adminSort = 'recent';
   const DAYMS = 86400000;
@@ -7385,6 +7392,56 @@
       ] });
     }
   });
+  /* ---------- Mode enfant : parcours guidé, une pièce à la fois, avec l'histoire de Maître Sissa ---------- */
+  // Réglage « Mode enfant » : boutons et textes plus grands, voix plus lente, et l'accueil mène au parcours enfant.
+  // Le parcours (TR.KIDS dans trainer.js) débloque les étapes dans l'ordre : le pion, la tour, le fou, le cavalier,
+  // la dame, le roi, puis l'échec et mat. Chaque étape : un épisode de l'histoire, la pièce expliquée simplement,
+  // puis une chasse aux étoiles.
+  const KIDS = TR.KIDS || [];
+  const kidDone = () => store.get('kidPath', {});
+  const kidUnlocked = (index) => index === 0 || !!kidDone()[KIDS[index - 1].id];
+  // En mode enfant, un grand bouton en haut de l'accueil mène au parcours (sur téléphone aussi, hors des panneaux repliés)
+  const kidCta = document.createElement('button');
+  kidCta.type = 'button'; kidCta.id = 'kid-home-cta'; kidCta.className = 'btn primary kid-home-cta'; kidCta.hidden = true;
+  const kidCtaTitle = document.createElement('span'), kidCtaSub = document.createElement('small');
+  kidCtaTitle.textContent = `🧒 ${L('Mon parcours enfant', 'My children’s path')}`;
+  kidCtaSub.textContent = L('Apprends les pièces avec Maître Sissa', 'Learn the pieces with Master Sissa');
+  kidCta.append(kidCtaTitle, kidCtaSub);
+  kidCta.onclick = () => openKidPath();
+  // juste sous le « Bonjour » (qui change de place entre téléphone et ordinateur)
+  function placeKidCta() { const line = document.querySelector('#home .home-topline'); if (line) line.after(kidCta); }
+  placeKidCta();
+  function applyKidMode() { document.body.classList.toggle('kid-mode', !!settings.kidMode); kidCta.hidden = !settings.kidMode; }
+  applyKidMode();
+  function kidPathHtml() {
+    const done = kidDone();
+    const next = KIDS.findIndex((stage) => !done[stage.id]);
+    const stars = Object.keys(done).filter((id) => KIDS.some((stage) => stage.id === id)).length;
+    let html = `<p class="kid-progress">${'⭐'.repeat(stars)}${'☆'.repeat(Math.max(0, KIDS.length - stars))} <span>${escHtml(L(`${stars} étape${stars > 1 ? 's' : ''} sur ${KIDS.length}`, `${stars} of ${KIDS.length} stages`))}</span></p>`;
+    html += `<div class="replay-items kid-path">${KIDS.map((stage, i) => {
+      const open = kidUnlocked(i), finished = !!done[stage.id], current = i === next;
+      const state = finished ? L('Terminé ✓', 'Done ✓') : current ? L('À toi de jouer !', 'Your turn!') : L('Termine l’étape d’avant pour l’ouvrir', 'Finish the previous stage to open it');
+      return `<button type="button" class="btn replay-item kid-stage${finished ? ' done' : ''}${current ? ' current' : ''}${open ? '' : ' locked'}" data-train="kid:${stage.id}"><strong><span class="kid-icon" aria-hidden="true">${open ? stage.icon : '🔒'}</span> ${escHtml(`${i + 1}. ${stage.name}`)}</strong><span>${escHtml(state)}</span></button>`;
+    }).join('')}</div>`;
+    return html;
+  }
+  function startKidStage(id) {
+    const index = KIDS.findIndex((stage) => stage.id === id);
+    if (index < 0) return;
+    if (!kidUnlocked(index)) { toast(L('Termine d’abord l’étape d’avant !', 'Finish the previous stage first!')); return; }
+    const stage = KIDS[index];
+    // l'enfant joue toujours les Blancs, en bas de l'échiquier
+    const steps = stage.steps.map((st) => ({ ...st, side: 'w' }));
+    startTrainer({ title: `${stage.icon} ${stage.name}`, theme: 'mat', resume: `kid:${stage.id}`, back: 'train' }, steps, () => {
+      const done = kidDone(), first = !done[stage.id];
+      done[stage.id] = Date.now(); store.set('kidPath', done);
+      if (first) reward(15, 20, L(`Étape réussie : ${stage.name}`, `Stage complete: ${stage.name}`));
+      const nextStage = KIDS[index + 1];
+      toast(nextStage ? L(`Bravo ! Nouvelle étape ouverte : ${nextStage.name}`, `Well done! New stage open: ${nextStage.name}`) : L('Bravo, tu as fini tout le parcours !', 'Well done, you finished the whole path!'));
+      renderTrain('kids'); show('train');
+    });
+  }
+  function openKidPath() { returnTo = 'home'; renderTrain('kids'); show('train'); }
   /* ---------- Replay ---------- */
   const MODE_LABELS = L({ ai: 'Contre ordinateur', coach: 'Partie coachée', local: 'Deux joueurs', free: 'Positions libres', online: 'En ligne' }, { ai: 'Against the computer', coach: 'Coached game', local: 'Two players', free: 'Custom positions', online: 'Online' });
   const RESULT_LABELS = L({ '1-0': 'Victoire des Blancs', '0-1': 'Victoire des Noirs', '1/2-1/2': 'Partie nulle', '*': 'Partie inachevée' }, { '1-0': 'White wins', '0-1': 'Black wins', '1/2-1/2': 'Draw', '*': 'Unfinished game' });

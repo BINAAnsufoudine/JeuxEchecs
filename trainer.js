@@ -338,5 +338,59 @@ window.TRAINER = (function () {
     { text: L('Encore un : ton roi garde déjà g7 et h7. Donne le mat avec la dame.', 'One more: your king already guards g7 and h7. Give mate with the queen.'), fen: '7k/8/6K1/8/8/8/8/4Q3 w - - 0 1', line: ['e1e8'], why: L('Échec et mat ! La dame attaque le roi sur la dernière rangée, et ton roi lui ferme toutes les autres cases.', 'Checkmate! The queen attacks the king along the back rank, and your king closes every other square.'), wrong: L('Donne échec sur la dernière rangée, là où le roi ne pourra plus fuir.', 'Give check on the back rank, where the king can no longer escape.') },
   ] };
 
-  return { MATES, ENDGAMES, OPENINGS, FAMOUS, TUTORIALS, MATE_INTRO };
+  // Parcours enfant (mode enfant) : une pièce à la fois, débloquées dans l'ordre. Chaque étape commence par un
+  // épisode de l'histoire de Maître Sissa, explique la pièce avec des mots simples, puis propose une « chasse aux
+  // étoiles » : amener la pièce sur l'étoile, coup après coup.
+  const star = (text, fen, move, why) => ({ text, fen, line: [move], stars: [move.slice(2, 4)], why, wrong: L('Pas tout à fait. Regarde bien comment cette pièce se déplace, et vise l’étoile.', 'Not quite. Look at how this piece moves, and aim for the star.') });
+  const KIDS = [
+    { id: 'pawn', icon: '♟️', name: L('Le pion', 'The pawn'), steps: [
+      { text: L('Épisode 1. Il y a très longtemps, en Inde, vivait un sage nommé Sissa. Le roi s’ennuyait, alors Sissa inventa pour lui un jeu de guerre sans bataille : les échecs. Les premiers soldats de ce jeu sont les pions.', 'Episode 1. Long ago in India lived a wise man named Sissa. The king was bored, so Sissa invented for him a war game without battle: chess. The first soldiers of this game are the pawns.') },
+      { text: L('Le pion avance tout droit, d’une case à la fois. Pour son tout premier pas, il peut avancer de deux cases. Il ne recule jamais.', 'The pawn moves straight ahead, one square at a time. On its very first move, it may go two squares. It never goes back.'), fen: '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', marks: ['e3', 'e4'] },
+      star(L('Chasse aux étoiles ! Fais faire au pion son grand premier pas : deux cases d’un coup.', 'Star hunt! Make the pawn take its big first step: two squares at once.'), '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'e2e4', L('Bravo, deux cases d’un coup !', 'Well done, two squares at once!')),
+      star(L('Maintenant, une seule case à la fois. Avance jusqu’à l’étoile.', 'Now just one square at a time. Move up to the star.'), '4k3/8/8/8/4P3/8/8/4K3 w - - 0 1', 'e4e5', L('Super, le pion avance !', 'Great, the pawn moves forward!')),
+      { text: L('Le pion a un secret : pour attraper un ennemi, il ne va pas tout droit, il le prend en biais, sur la case en diagonale devant lui.', 'The pawn has a secret: to catch an enemy, it does not go straight, it takes it on the slant, on the diagonal square in front of it.'), fen: '7k/3p4/4P3/8/8/8/8/4K3 w - - 0 1', arrows: arrows([['e6', 'd7', 'red']]) },
+      star(L('À toi : attrape le pion noir en biais !', 'Your turn: catch the black pawn on the slant!'), '7k/3p4/4P3/8/8/8/8/4K3 w - - 0 1', 'e6d7', L('Attrapé ! Le pion prend toujours en diagonale.', 'Caught! The pawn always captures diagonally.')),
+    ] },
+    { id: 'rook', icon: '♜', name: L('La tour', 'The rook'), steps: [
+      { text: L('Épisode 2. Le roi adorait son château et ses grandes tours de pierre. Sissa en mit dans son jeu : elles foncent tout droit, comme un train sur ses rails.', 'Episode 2. The king loved his castle and its tall stone towers. Sissa put them in his game: they rush straight ahead, like a train on its rails.') },
+      { text: L('La tour va tout droit : en avant, en arrière, à gauche ou à droite, aussi loin qu’elle veut, tant que rien ne la bloque.', 'The rook goes straight: forward, backward, left or right, as far as it wants, as long as nothing blocks it.'), fen: '1k6/8/8/8/8/8/8/R3K3 w - - 0 1', arrows: arrows([['a1', 'a8', 'green'], ['a1', 'd1', 'green']]) },
+      star(L('Chasse aux étoiles ! Monte la tour jusqu’à l’étoile.', 'Star hunt! Move the rook up to the star.'), '1k6/8/8/8/8/8/8/R3K3 w - - 0 1', 'a1a4', L('Tout droit, bravo !', 'Straight ahead, well done!')),
+      star(L('Maintenant, file sur le côté jusqu’à l’étoile.', 'Now race sideways to the star.'), '1k6/8/8/8/R7/8/8/4K3 w - - 0 1', 'a4h4', L('Quelle vitesse !', 'How fast!')),
+      star(L('Et maintenant, descends jusqu’à l’étoile.', 'And now, go down to the star.'), '1k6/8/8/8/7R/8/8/4K3 w - - 0 1', 'h4h2', L('Bravo, tu sais conduire la tour !', 'Well done, you can drive the rook!')),
+    ] },
+    { id: 'bishop', icon: '♝', name: L('Le fou', 'The bishop'), steps: [
+      { text: L('Épisode 3. Le roi avait des conseillers très malins, toujours prêts à se faufiler. Sissa en fit les fous : ils marchent en biais, sur les diagonales.', 'Episode 3. The king had very clever advisers, always ready to slip through. Sissa made them the bishops: they walk on the slant, along the diagonals.') },
+      { text: L('Le fou va en diagonale, aussi loin qu’il veut. Un fou qui part d’une case blanche reste toujours sur les cases blanches !', 'The bishop goes diagonally, as far as it wants. A bishop that starts on a light square always stays on light squares!'), fen: '4k3/8/8/8/8/8/8/2B1K3 w - - 0 1', arrows: arrows([['c1', 'h6', 'green'], ['c1', 'a3', 'green']]) },
+      star(L('Chasse aux étoiles ! Glisse le fou en diagonale jusqu’à l’étoile.', 'Star hunt! Slide the bishop diagonally to the star.'), '4k3/8/8/8/8/8/8/2B1K3 w - - 0 1', 'c1h6', L('Tout en biais, parfait !', 'All on the slant, perfect!')),
+      star(L('Repars dans l’autre diagonale jusqu’à l’étoile.', 'Go back along the other diagonal to the star.'), '4k3/8/7B/8/8/8/8/4K3 w - - 0 1', 'h6e3', L('Bravo, le fou zigzague bien !', 'Well done, the bishop zigzags nicely!')),
+    ] },
+    { id: 'knight', icon: '♞', name: L('Le cavalier', 'The knight'), steps: [
+      { text: L('Épisode 4. Les cavaliers du roi montaient des chevaux qui sautaient par-dessus les murs. Dans le jeu de Sissa, le cavalier est la seule pièce qui peut sauter par-dessus les autres.', 'Episode 4. The king’s knights rode horses that jumped over walls. In Sissa’s game, the knight is the only piece that can jump over the others.') },
+      { text: L('Le cavalier fait un L : deux cases tout droit, puis une case sur le côté. Il atterrit toujours sur une case d’une autre couleur.', 'The knight makes an L: two squares straight, then one square to the side. It always lands on a square of the other colour.'), fen: '7k/8/8/8/8/8/8/4K1N1 w - - 0 1', arrows: arrows([['g1', 'f3', 'green'], ['g1', 'h3', 'green']]) },
+      star(L('Chasse aux étoiles ! Saute en L jusqu’à l’étoile.', 'Star hunt! Jump in an L to the star.'), '7k/8/8/8/8/8/8/4K1N1 w - - 0 1', 'g1f3', L('Hop, un beau saut !', 'Hop, a nice jump!')),
+      star(L('Encore un saut jusqu’à l’étoile.', 'Another jump to the star.'), '7k/8/8/8/8/5N2/8/4K3 w - - 0 1', 'f3e5', L('Le cavalier bondit !', 'The knight leaps!')),
+      star(L('Le cavalier peut sauter par-dessus les pions. Saute jusqu’à l’étoile !', 'The knight can jump over pawns. Jump to the star!'), '7k/8/8/8/8/8/PPP5/1N2K3 w - - 0 1', 'b1c3', L('Il a sauté par-dessus les pions !', 'It jumped over the pawns!')),
+    ] },
+    { id: 'queen', icon: '♛', name: L('La dame', 'The queen'), steps: [
+      { text: L('Épisode 5. La reine était la plus courageuse du royaume. Sissa lui donna les pouvoirs de la tour et du fou réunis : c’est la pièce la plus forte.', 'Episode 5. The queen was the bravest in the kingdom. Sissa gave her the powers of the rook and the bishop together: she is the strongest piece.') },
+      { text: L('La dame va tout droit comme la tour, et en biais comme le fou, aussi loin qu’elle veut.', 'The queen goes straight like the rook, and on the slant like the bishop, as far as she wants.'), fen: '7k/8/8/8/8/8/8/3QK3 w - - 0 1', arrows: arrows([['d1', 'd8', 'green'], ['d1', 'h5', 'green'], ['d1', 'a4', 'green']]) },
+      star(L('Chasse aux étoiles ! Monte tout droit jusqu’à l’étoile.', 'Star hunt! Go straight up to the star.'), '7k/8/8/8/8/8/8/3QK3 w - - 0 1', 'd1d5', L('Tout droit, comme une tour !', 'Straight ahead, like a rook!')),
+      star(L('Maintenant en biais jusqu’à l’étoile, comme un fou.', 'Now on the slant to the star, like a bishop.'), '7k/8/8/3Q4/8/8/8/4K3 w - - 0 1', 'd5a8', L('Quelle reine !', 'What a queen!')),
+    ] },
+    { id: 'king', icon: '♚', name: L('Le roi', 'The king'), steps: [
+      { text: L('Épisode 6. Le roi était le personnage le plus important. S’il était capturé, le royaume était perdu. Alors, dans le jeu de Sissa, on protège son roi avant tout.', 'Episode 6. The king was the most important person. If he was captured, the kingdom was lost. So in Sissa’s game, you protect your king above all.') },
+      { text: L('Le roi avance d’une seule case, dans n’importe quelle direction. Il n’a jamais le droit d’aller sur une case attaquée par l’ennemi : ici, la tour noire attaque toute la rangée 5.', 'The king moves just one square, in any direction. He is never allowed onto a square attacked by the enemy: here the black rook attacks the whole 5th rank.'), fen: '7k/8/8/r7/8/8/8/4K3 w - - 0 1', marks: ['a5', 'b5', 'c5', 'd5', 'e5', 'f5', 'g5', 'h5'] },
+      star(L('Chasse aux étoiles ! Avance le roi d’une case jusqu’à l’étoile.', 'Star hunt! Move the king one square to the star.'), '7k/8/8/r7/8/8/8/4K3 w - - 0 1', 'e1e2', L('Un pas à la fois, bravo !', 'One step at a time, well done!')),
+      star(L('Encore un pas jusqu’à l’étoile. Reste loin de la rangée de la tour !', 'One more step to the star. Stay away from the rook’s rank!'), '7k/8/8/r7/8/8/4K3/8 w - - 0 1', 'e2e3', L('Le roi est en sécurité.', 'The king is safe.')),
+      star(L('Dernier pas : l’étoile est juste à côté, en biais.', 'Last step: the star is right next to you, on the slant.'), '7k/8/8/r7/8/4K3/8/8 w - - 0 1', 'e3f4', L('Bravo, tu sais guider ton roi !', 'Well done, you can guide your king!')),
+    ] },
+    { id: 'mate', icon: '👑', name: L('Échec et mat', 'Checkmate'), steps: [
+      { text: L('Épisode 7. Le roi était si content du jeu qu’il proposa à Sissa la récompense de son choix. Sissa demanda un grain de riz sur la première case, deux sur la deuxième, quatre sur la troisième… en doublant à chaque case. Il fallut tout le riz du monde, et bien plus encore ! Pour gagner une partie, il faut piéger le roi ennemi : c’est l’échec et mat.', 'Episode 7. The king liked the game so much that he offered Sissa any reward he wished. Sissa asked for one grain of rice on the first square, two on the second, four on the third… doubling each time. It took all the rice in the world, and much more! To win a game, you must trap the enemy king: that is checkmate.') },
+      { text: L('Échec : le roi est attaqué. Échec et mat : le roi est attaqué et il ne peut plus s’échapper. Ici, la tour attaque le roi noir, et ses pions l’empêchent de fuir. C’est gagné !', 'Check: the king is attacked. Checkmate: the king is attacked and can no longer escape. Here the rook attacks the black king, and its own pawns stop it from fleeing. You win!'), fen: '3R2k1/5ppp/8/8/8/8/8/6K1 b - - 0 1', arrows: arrows([['d8', 'g8', 'red']]) },
+      star(L('À toi ! Donne échec et mat avec la tour, sur la dernière rangée.', 'Your turn! Give checkmate with the rook, on the back rank.'), '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', 'a1a8', L('Échec et mat ! Tu as gagné !', 'Checkmate! You won!')),
+      star(L('Encore un : ton roi garde déjà les cases du roi noir. Donne le mat avec la dame !', 'One more: your king already guards the black king’s squares. Give mate with the queen!'), '7k/8/6K1/8/8/8/8/4Q3 w - - 0 1', 'e1e8', L('Échec et mat ! Tu es un vrai champion, comme Sissa !', 'Checkmate! You are a real champion, like Sissa!')),
+    ] },
+  ];
+
+  return { MATES, ENDGAMES, OPENINGS, FAMOUS, TUTORIALS, MATE_INTRO, KIDS };
 })();

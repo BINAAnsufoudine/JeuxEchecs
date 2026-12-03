@@ -77,6 +77,7 @@
     $('opt-sound').checked = settings.sound;
     $('opt-autoq').checked = settings.autoQueen;
     $('opt-voice').checked = settings.voice;
+    $('opt-kid').checked = !!settings.kidMode;
     $('opt-coach').checked = settings.coachEnabled;
     $('opt-lite').checked = settings.lite;
     $('opt-notify').checked = !!settings.notify && 'Notification' in window && Notification.permission === 'granted';
@@ -105,8 +106,8 @@
     el.className = `sync-status ${key}`;
     el.textContent = labels[key] || labels.local;
   }
-  function saveSettings() { store.set('settings', settings); applyTheme(); if (b3d) b3d.setLite(settings.lite); if (game) renderBoard(); voiceButton(); renderCoachProgram(); renderCoachDock(); if (!settings.voice) hush(); }
-  [['opt-moves', 'showMoves'], ['opt-coords', 'coords'], ['opt-sound', 'sound'], ['opt-autoq', 'autoQueen'], ['opt-voice', 'voice'], ['opt-coach', 'coachEnabled'], ['opt-lite', 'lite']].forEach(([id, key]) => {
+  function saveSettings() { store.set('settings', settings); applyTheme(); if (b3d) b3d.setLite(settings.lite); if (game) renderBoard(); voiceButton(); renderCoachProgram(); renderCoachDock(); if (!settings.voice) hush(); applyKidMode(); }
+  [['opt-moves', 'showMoves'], ['opt-coords', 'coords'], ['opt-sound', 'sound'], ['opt-autoq', 'autoQueen'], ['opt-voice', 'voice'], ['opt-kid', 'kidMode'], ['opt-coach', 'coachEnabled'], ['opt-lite', 'lite']].forEach(([id, key]) => {
     $(id).addEventListener('change', (e) => { settings[key] = e.target.checked; saveSettings(); });
   });
   $('opt-light-theme').addEventListener('change', (e) => { settings.colorTheme = e.target.checked ? 'light' : 'dark'; saveSettings(); });

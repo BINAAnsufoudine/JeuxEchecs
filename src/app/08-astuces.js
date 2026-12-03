@@ -391,7 +391,7 @@
     tts.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/[«»]/g, ''));
     u.lang = LOCALE; if (frVoice) u.voice = frVoice;
-    u.rate = 1.0; u.pitch = 0.9;
+    u.rate = settings.kidMode ? 0.85 : 1.0; u.pitch = 0.9; // mode enfant : voix plus lente
     const cues = (Array.isArray(cue) ? cue : cue ? [cue] : []).filter((item) => item.index >= 0);
     const cueTimers = new Map(), firedCues = new Set();
     const fireCue = (item) => {
@@ -835,6 +835,7 @@
     if (kind === 'tutorial') startTutorial(TR.TUTORIALS.find((x) => x.id === id));
     else if (kind === 'mate') startMateLesson(TR.MATES.find((x) => x.id === id));
     else if (kind === 'beginner') openBeginnerTopic(id);
+    else if (kind === 'kid') startKidStage(id);
     else if (kind === 'end') startEndgame(TR.ENDGAMES.find((x) => x.id === id));
     else if (kind === 'open') startOpening(TR.OPENINGS.find((x) => x.id === id));
     else if (kind === 'famous') startFamous(TR.FAMOUS.find((x) => x.id === id));
