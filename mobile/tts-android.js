@@ -18,13 +18,19 @@
   // la voix par défaut parle un peu plus grave.
   let maleVoice = null, voiceList = [];
   const MALE = /x-fr[bd]|male|homme|thomas|nicolas|paul|henri/i;
-  native.getSupportedVoices().then(({ voices }) => {
+  // le moteur vocal d'Android met un moment à démarrer : on redemande la liste des voix jusqu'à ce qu'elle arrive
+  let voicesReady = false;
+  const loadVoices = (tries) => native.getSupportedVoices().then(({ voices }) => {
     voiceList = voices || [];
+    if (!voiceList.length) throw new Error('aucune voix');
+    voicesReady = true;
     const fr = voiceList.map((v, i) => ({ v, i })).filter(({ v }) => /^fr/i.test(v.lang || ''));
     const male = fr.filter(({ v }) => MALE.test(`${v.voiceURI} ${v.name}`));
     const pick = male.find(({ v }) => v.localService !== false && !/network/i.test(v.voiceURI)) || male[0];
     maleVoice = pick ? pick.i : null;
-  }).catch(() => {});
+    console.info(`[voix] ${fr.length} voix françaises ; voix d'homme : ${pick ? pick.v.voiceURI : 'aucune (voix par défaut, plus grave)'}`);
+  }).catch(() => { if (tries > 0) setTimeout(() => loadVoices(tries - 1), 1500); });
+  loadVoices(8);
   const fire = (u, name, payload) => { if (typeof u[name] === 'function') { try { u[name](payload || { utterance: u }); } catch (e) { /* rien */ } } };
   const synth = {
     speaking: false, pending: false, paused: false, onvoiceschanged: null,
