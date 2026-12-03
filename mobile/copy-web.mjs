@@ -2,7 +2,7 @@
 // dans l'APK : tout est dans l'appli dès l'installation, y compris le moteur Stockfish, donc elle marche hors ligne.
 // Les fichiers de développement (tests, scripts, documentation, règles Firebase…) ne sont pas copiés.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,4 +23,12 @@ for (const f of files) {
   mkdirSync(dirname(join(out, f)), { recursive: true });
   cpSync(from, join(out, f));
 }
+// Voix : la synthèse vocale d'Android remplace celle du web (absente du navigateur intégré d'Android), avant app.js
+cpSync(join(here, 'tts-android.js'), join(out, 'tts-android.js'));
+const html = join(out, 'index.html');
+const page = readFileSync(html, 'utf8');
+const hook = '<script src="i18n.js"></script>';
+if (!page.includes(hook)) throw new Error('index.html : point d’insertion de la voix introuvable');
+writeFileSync(html, page.replace(hook, `<script src="tts-android.js"></script>
+  ${hook}`));
 console.log(`✓ ${files.length} fichiers copiés dans mobile/www`);
