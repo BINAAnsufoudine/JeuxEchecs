@@ -343,6 +343,8 @@
     { number: 15, id: 'strategy', title: L('Comment créer une stratégie ?', 'How to build a strategy'), description: L('Apprends un principe et observe-le dans une position.', 'Learn a principle and see it in a position.') },
     { number: 16, id: 'master', title: L('Comment jouer comme un maître ?', 'How to play like a master'), description: L('Découvre les parties des champions et devine leurs coups.', 'Explore master games and guess their moves.') },
   ];
+  // Sujets du parcours déjà couverts par un chapitre des bases : ils ne sont pas répétés dans la liste du tutoriel
+  const TUTORIAL_DUPLICATES = new Set(['basics', 'check', 'stalemate', 'draws', 'castling', 'strategy']);
   function openBeginnerTopic(id) {
     if (id === 'basics') return startTutorial(TR.TUTORIALS.find((chapter) => chapter.id === 'board'));
     if (id === 'check') return startTutorial(TR.TUTORIALS.find((chapter) => chapter.id === 'check'), false);
@@ -395,7 +397,7 @@
       const basics = BEGINNER_PATH.find((topic) => topic.id === 'basics');
       html += `<h3 class="pz-section">${escHtml(L('Les bases', 'The basics'))}</h3><p class="level-help">${escHtml(basics.description)}</p>`;
       html += `<div class="replay-items tutorial-items">${TR.TUTORIALS.map((chapter, i) => item(`tutorial:${chapter.id}`, `${i + 1}. ${chapter.title}`, chapter.description, done[`tutorial:${chapter.id}`] ? ok : '')).join('')}</div>`;
-      html += `<h3 class="pz-section">${escHtml(L('Pour aller plus loin', 'Going further'))}</h3><div class="replay-items tutorial-items">${BEGINNER_PATH.filter((topic) => topic.id !== 'basics').map((topic, i) => item(`beginner:${topic.id}`, `${TR.TUTORIALS.length + i + 1}. ${topic.title}`, topic.description)).join('')}</div>`;
+      html += `<h3 class="pz-section">${escHtml(L('Pour aller plus loin', 'Going further'))}</h3><div class="replay-items tutorial-items">${BEGINNER_PATH.filter((topic) => !TUTORIAL_DUPLICATES.has(topic.id)).map((topic, i) => item(`beginner:${topic.id}`, `${TR.TUTORIALS.length + i + 1}. ${topic.title}`, topic.description)).join('')}</div>`;
     }
     if (section === 'lesson') {
       const lesson = dailyLessonOfDay();
