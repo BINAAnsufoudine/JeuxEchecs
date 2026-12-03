@@ -6280,12 +6280,12 @@
     const ok = ' ✓';
     let html = `<p class="level-help">${TRAIN_HELP[section]}</p>${drillBox(section)}`;
     // Tutoriel : chaque partie des bases (l'échiquier, chaque pièce, l'attaque, le roque…) est visible et ouvrable
-    // directement, dans l'ordre ; puis les autres sujets du parcours
+    // directement, dans l'ordre ; puis les autres sujets du parcours ; tout est numéroté à la suite à partir de 1
     if (section === 'tutorial') {
       const basics = BEGINNER_PATH.find((topic) => topic.id === 'basics');
-      html += `<h3 class="pz-section">${escHtml(`${basics.number}. ${L('Les bases', 'The basics')}`)}</h3><p class="level-help">${escHtml(basics.description)}</p>`;
-      html += `<div class="replay-items tutorial-items">${TR.TUTORIALS.map((chapter, i) => item(`tutorial:${chapter.id}`, `${basics.number}.${i + 1}. ${chapter.title}`, chapter.description, done[`tutorial:${chapter.id}`] ? ok : '')).join('')}</div>`;
-      html += `<h3 class="pz-section">${escHtml(L('Pour aller plus loin', 'Going further'))}</h3><div class="replay-items tutorial-items">${BEGINNER_PATH.filter((topic) => topic.id !== 'basics').map((topic) => item(`beginner:${topic.id}`, `${topic.number}. ${topic.title}`, topic.description)).join('')}</div>`;
+      html += `<h3 class="pz-section">${escHtml(L('Les bases', 'The basics'))}</h3><p class="level-help">${escHtml(basics.description)}</p>`;
+      html += `<div class="replay-items tutorial-items">${TR.TUTORIALS.map((chapter, i) => item(`tutorial:${chapter.id}`, `${i + 1}. ${chapter.title}`, chapter.description, done[`tutorial:${chapter.id}`] ? ok : '')).join('')}</div>`;
+      html += `<h3 class="pz-section">${escHtml(L('Pour aller plus loin', 'Going further'))}</h3><div class="replay-items tutorial-items">${BEGINNER_PATH.filter((topic) => topic.id !== 'basics').map((topic, i) => item(`beginner:${topic.id}`, `${TR.TUTORIALS.length + i + 1}. ${topic.title}`, topic.description)).join('')}</div>`;
     }
     if (section === 'lesson') {
       const lesson = dailyLessonOfDay();
