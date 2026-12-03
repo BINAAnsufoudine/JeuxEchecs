@@ -774,6 +774,10 @@
   openSharedLink();
   setTimeout(analyseNext, 3000);
 
+  // Navigateur ou WebView Android trop ancien (moins de Chrome 111) : l'appli marche, mais certaines couleurs
+  // et mises en page s'affichent mal ; on invite à mettre à jour « Android System WebView » ou le navigateur
+  const modernWeb = !!(window.CSS && CSS.supports('color', 'color-mix(in srgb, red, blue)') && CSS.supports('height', '1dvh') && CSS.supports('selector(:has(a))'));
+  if (!modernWeb) setTimeout(() => toast(L('Ton navigateur est un peu ancien : certaines couleurs ou mises en page peuvent mal s’afficher. Mets à jour « Android System WebView » (ou Chrome) depuis le Play Store.', 'Your browser is a bit old: some colours or layouts may look wrong. Update “Android System WebView” (or Chrome) from the Play Store.')), 3000);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
