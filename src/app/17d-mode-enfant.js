@@ -61,13 +61,20 @@
     const card = (key, icon, title, sub) => `<button type="button" class="btn replay-item kid-choice" data-train="${key}"><strong><span class="kid-icon" aria-hidden="true">${icon}</span> ${escHtml(title)}</strong><span>${escHtml(sub)}</span></button>`;
     return `<div class="replay-items kid-hub">${[
       card('kidhub:tuto', '📚', L('Tuto débutant', 'Beginner tutorial'), L(`Apprends les pièces une par une avec Maître Sissa · ${done}/${KIDS.length} étapes`, `Learn the pieces one by one with Master Sissa · ${done}/${KIDS.length} stages`)),
-      card('kidhub:solo', '🤖', L('Jouer seul', 'Play alone'), L('Une partie contre l’ordinateur, au niveau le plus facile', 'A game against the computer, at the easiest level')),
-      card('kidhub:duo', '👫', L('Jouer à deux', 'Play with a friend'), L('Une partie à deux sur le même écran, chacun son tour', 'A two-player game on the same screen, taking turns')),
+      card('kidhub:solo', '🤖', L('Jouer seul', 'Play alone'), L('Contre l’ordinateur, au niveau le plus facile, avec moins de pièces', 'Against the computer, at the easiest level, with fewer pieces')),
+      card('kidhub:duo', '👫', L('Jouer à deux', 'Play with a friend'), L('À deux sur le même écran, chacun son tour, avec moins de pièces', 'Two players on the same screen, taking turns, with fewer pieces')),
     ].join('')}</div>`;
   }
   function openKidHub() { returnTo = 'home'; renderTrain('kidhub'); show('train'); }
+  // Parties enfant : l'ouverture est déjà jouée (cavaliers et fous sortis, petit roque des deux côtés) et il ne reste
+  // que les 3 pions qui protègent chaque roi, sans les dames : moins de pièces, une partie plus facile à suivre.
+  // Les deux fous sont sortis pour que les tours se protègent sur la 1re rangée (sinon la colonne a ouverte
+  // laisserait la tour a1 en prise dès le premier coup).
+  const KID_GAME_FEN = 'r4rk1/5ppp/2n2n2/2b3B1/2B3b1/2N2N2/5PPP/R4RK1 w - - 0 1';
   function kidHubChoice(id) {
     if (id === 'tuto') { renderTrain('kids'); show('train'); return; }
-    if (id === 'solo') { startGame({ mode: 'ai', playerColor: 'w', level: 1 }, [], null, false); return; }
-    if (id === 'duo') startGame({ mode: 'local', playerColor: 'w', level: 1 }, [], null, false);
+    if (id !== 'solo' && id !== 'duo') return;
+    startGame({ mode: id === 'solo' ? 'ai' : 'local', playerColor: 'w', level: 1, fen: KID_GAME_FEN, kid: true }, [], null, false);
+    // le coach n'est pas affiché dans ces parties : un message court explique la position de départ
+    toast(L('La partie commence déjà avancée : les cavaliers et les fous sont sortis, et chaque roi est à l’abri derrière ses 3 pions. À toi de jouer !', 'The game starts already under way: the knights and bishops are out, and each king is safe behind its 3 pawns. Your move!'));
   }

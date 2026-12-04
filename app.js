@@ -739,7 +739,7 @@
     flipped = flip !== undefined ? flip : conf.mode !== 'local' && conf.playerColor === 'b';
     selected = -1; hint = null; animateNext = false;
     const drillOf = conf.drill && window.TRAINER && window.TRAINER.ENDGAMES.find((x) => x.id === conf.drill);
-    $('game-title').textContent = conf.mode === 'online' ? (conf.online.tournament ? `${conf.online.tournament} · ${L('ronde', 'round')} ${conf.online.round}` : `${L('En ligne', 'Online')} · ${TC_LABELS[conf.online.tc] || ''}`) : (drillOf ? `${drillOf.name} · ` : conf.fen ? L('Position libre · ', 'Custom position · ') : '') + (conf.mode === 'local' ? (conf.localClock ? `${L('Deux joueurs avec pendule', 'Two players with clock')} · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : L('Deux joueurs', 'Two players')) : conf.mode === 'coach' ? `${conf.champion && champById(conf.champion) ? L(`Face à ${champShort(champById(conf.champion))}`, `Against ${champShort(champById(conf.champion))}`) : L('Partie coachée', 'Coached game')} · ${LEVEL_NAMES[conf.level]}` : `${LEVEL_NAMES[conf.level]} (Elo ${LEVEL_ELO[conf.level]})${conf.aiClock ? ` · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : ''}`);
+    $('game-title').textContent = conf.mode === 'online' ? (conf.online.tournament ? `${conf.online.tournament} · ${L('ronde', 'round')} ${conf.online.round}` : `${L('En ligne', 'Online')} · ${TC_LABELS[conf.online.tc] || ''}`) : (conf.kid ? L('Partie enfant · ', 'Kids game · ') : drillOf ? `${drillOf.name} · ` : conf.fen ? L('Position libre · ', 'Custom position · ') : '') + (conf.mode === 'local' ? (conf.localClock ? `${L('Deux joueurs avec pendule', 'Two players with clock')} · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : L('Deux joueurs', 'Two players')) : conf.mode === 'coach' ? `${conf.champion && champById(conf.champion) ? L(`Face à ${champShort(champById(conf.champion))}`, `Against ${champShort(champById(conf.champion))}`) : L('Partie coachée', 'Coached game')} · ${LEVEL_NAMES[conf.level]}` : `${LEVEL_NAMES[conf.level]} (Elo ${LEVEL_ELO[conf.level]})${conf.aiClock ? ` · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : ''}`);
     show('game');
     if (entryLastMove && entryPrefixValid) {
       if (b3d) {
@@ -1127,9 +1127,14 @@
 
 
   function capturedBy(color) {
-    // Pièces adverses manquantes par rapport à la position de départ
-    const start = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+    // Pièces adverses manquantes par rapport à la position de départ (celle de la partie si elle commence ailleurs,
+    // par exemple les parties enfant avec moins de pièces)
     const enemy = color === 'w' ? 'b' : 'w';
+    let start = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+    if (cfg && cfg.fen) {
+      start = { p: 0, n: 0, b: 0, r: 0, q: 0 };
+      for (const p of new Game(cfg.fen).state.board) if (p && colorOf(p) === enemy && p.toLowerCase() !== 'k') start[p.toLowerCase()]++;
+    }
     const count = { p: 0, n: 0, b: 0, r: 0, q: 0 };
     for (const p of game.state.board) if (p && colorOf(p) === enemy && p.toLowerCase() !== 'k') count[p.toLowerCase()]++;
     let out = '';
@@ -7465,15 +7470,22 @@
     const card = (key, icon, title, sub) => `<button type="button" class="btn replay-item kid-choice" data-train="${key}"><strong><span class="kid-icon" aria-hidden="true">${icon}</span> ${escHtml(title)}</strong><span>${escHtml(sub)}</span></button>`;
     return `<div class="replay-items kid-hub">${[
       card('kidhub:tuto', '📚', L('Tuto débutant', 'Beginner tutorial'), L(`Apprends les pièces une par une avec Maître Sissa · ${done}/${KIDS.length} étapes`, `Learn the pieces one by one with Master Sissa · ${done}/${KIDS.length} stages`)),
-      card('kidhub:solo', '🤖', L('Jouer seul', 'Play alone'), L('Une partie contre l’ordinateur, au niveau le plus facile', 'A game against the computer, at the easiest level')),
-      card('kidhub:duo', '👫', L('Jouer à deux', 'Play with a friend'), L('Une partie à deux sur le même écran, chacun son tour', 'A two-player game on the same screen, taking turns')),
+      card('kidhub:solo', '🤖', L('Jouer seul', 'Play alone'), L('Contre l’ordinateur, au niveau le plus facile, avec moins de pièces', 'Against the computer, at the easiest level, with fewer pieces')),
+      card('kidhub:duo', '👫', L('Jouer à deux', 'Play with a friend'), L('À deux sur le même écran, chacun son tour, avec moins de pièces', 'Two players on the same screen, taking turns, with fewer pieces')),
     ].join('')}</div>`;
   }
   function openKidHub() { returnTo = 'home'; renderTrain('kidhub'); show('train'); }
+  // Parties enfant : l'ouverture est déjà jouée (cavaliers et fous sortis, petit roque des deux côtés) et il ne reste
+  // que les 3 pions qui protègent chaque roi, sans les dames : moins de pièces, une partie plus facile à suivre.
+  // Les deux fous sont sortis pour que les tours se protègent sur la 1re rangée (sinon la colonne a ouverte
+  // laisserait la tour a1 en prise dès le premier coup).
+  const KID_GAME_FEN = 'r4rk1/5ppp/2n2n2/2b3B1/2B3b1/2N2N2/5PPP/R4RK1 w - - 0 1';
   function kidHubChoice(id) {
     if (id === 'tuto') { renderTrain('kids'); show('train'); return; }
-    if (id === 'solo') { startGame({ mode: 'ai', playerColor: 'w', level: 1 }, [], null, false); return; }
-    if (id === 'duo') startGame({ mode: 'local', playerColor: 'w', level: 1 }, [], null, false);
+    if (id !== 'solo' && id !== 'duo') return;
+    startGame({ mode: id === 'solo' ? 'ai' : 'local', playerColor: 'w', level: 1, fen: KID_GAME_FEN, kid: true }, [], null, false);
+    // le coach n'est pas affiché dans ces parties : un message court explique la position de départ
+    toast(L('La partie commence déjà avancée : les cavaliers et les fous sont sortis, et chaque roi est à l’abri derrière ses 3 pions. À toi de jouer !', 'The game starts already under way: the knights and bishops are out, and each king is safe behind its 3 pawns. Your move!'));
   }
   /* ---------- Replay ---------- */
   const MODE_LABELS = L({ ai: 'Contre ordinateur', coach: 'Partie coachée', local: 'Deux joueurs', free: 'Positions libres', online: 'En ligne' }, { ai: 'Against the computer', coach: 'Coached game', local: 'Two players', free: 'Custom positions', online: 'Online' });
