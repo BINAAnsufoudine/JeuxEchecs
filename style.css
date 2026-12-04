@@ -1561,3 +1561,6 @@ body.kid-mode .replay-item strong { font-size: 1.1rem; }
 .kid-home-cta small { font-size: .85rem; font-weight: 600; }
 .kid-home-cta[hidden] { display: none; }
 @media (max-width: 999px) { #home .hero-top > .kid-home-cta { width: 100%; } }
+.kid-hub .kid-choice { min-height: 92px; }
+.kid-hub .kid-choice strong { font-size: 1.3rem; }
+.kid-hub .kid-choice .kid-icon { font-size: 2rem; }

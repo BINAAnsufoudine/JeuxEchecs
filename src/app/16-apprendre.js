@@ -310,9 +310,10 @@
     }).catch(() => { box.innerHTML = `<p class="level-help">${L('Classement indisponible pour le moment.', 'Ranking unavailable right now.')}</p>`; });
   }
   let trainSection = 'daily';
-  const TRAIN_TITLES = L({ kids: 'Parcours enfant', tutorial: 'Tutoriel débutant', lesson: 'Leçon du jour', daily: 'Défi du jour', mates: 'Les mats', endgames: 'Finales de base', openings: 'Ouvertures', famous: 'Devine le coup' },
-    { kids: 'Children’s path', tutorial: 'Beginner tutorial', lesson: 'Lesson of the day', daily: 'Daily challenge', mates: 'Checkmates', endgames: 'Basic endgames', openings: 'Openings', famous: 'Guess the move' });
+  const TRAIN_TITLES = L({ kidhub: 'Mode enfant', kids: 'Tuto débutant', tutorial: 'Tutoriel débutant', lesson: 'Leçon du jour', daily: 'Défi du jour', mates: 'Les mats', endgames: 'Finales de base', openings: 'Ouvertures', famous: 'Devine le coup' },
+    { kidhub: 'Children’s mode', kids: 'Beginner tutorial', tutorial: 'Beginner tutorial', lesson: 'Lesson of the day', daily: 'Daily challenge', mates: 'Checkmates', endgames: 'Basic endgames', openings: 'Openings', famous: 'Guess the move' });
   const TRAIN_HELP = L({
+    kidhub: 'Choisis ce que tu veux faire : apprendre les pièces avec Maître Sissa, jouer contre l’ordinateur, ou jouer avec un copain.',
     kids: 'Apprends les pièces une par une avec Maître Sissa : écoute son histoire, puis attrape les étoiles. Chaque étape réussie ouvre la suivante.',
     tutorial: 'Découvre les échecs à ton rythme : choisis librement un chapitre, apprends le vocabulaire et entraîne-toi sur l’échiquier. Chaque chapitre peut être repris quand tu veux.',
     lesson: 'Découvre une notion un peu au-dessus de ton niveau actuel. Les leçons déjà terminées ne sont pas reproposées ; un exercice adapté à ton niveau suit l’explication.',
@@ -322,6 +323,7 @@
     openings: 'Découvre les coups d\'une ouverture, puis rejoue-les de mémoire. Elles reviennent à réviser au bon moment.',
     famous: 'Prends la place d\'un champion dans sa partie la plus célèbre et devine ses coups.',
   }, {
+    kidhub: 'Choose what you want to do: learn the pieces with Master Sissa, play against the computer, or play with a friend.',
     kids: 'Learn the pieces one by one with Master Sissa: listen to his story, then catch the stars. Each stage you finish opens the next one.',
     tutorial: 'Discover chess at your own pace: choose any chapter, learn the vocabulary, and practise on the board. You can revisit each chapter whenever you like.',
     lesson: 'Discover a concept just above your current level. Completed lessons will not be repeated; an exercise adapted to your level follows the explanation.',
@@ -395,6 +397,7 @@
     let html = `<p class="level-help">${TRAIN_HELP[section]}</p>${drillBox(section)}`;
     // Tutoriel : chaque partie des bases (l'échiquier, chaque pièce, l'attaque, le roque…) est visible et ouvrable
     // directement, dans l'ordre ; puis les autres sujets du parcours ; tout est numéroté à la suite à partir de 1
+    if (section === 'kidhub') html += kidHubHtml();
     if (section === 'kids') html += kidPathHtml();
     if (section === 'tutorial') {
       const basics = BEGINNER_PATH.find((topic) => topic.id === 'basics');
@@ -437,6 +440,7 @@
     const [kind, id] = b.dataset.train.split(':');
     if (kind === 'beginner') return openBeginnerTopic(id);
     if (kind === 'kid') return startKidStage(id);
+    if (kind === 'kidhub') return kidHubChoice(id);
     if (kind === 'drill') return startDrill(id, b.dataset.train.split(':')[2] || null);
     if (kind === 'lesson-day') return startDailyLesson();
     if (kind === 'tutorial') return startTutorial(TR.TUTORIALS.find((x) => x.id === id));

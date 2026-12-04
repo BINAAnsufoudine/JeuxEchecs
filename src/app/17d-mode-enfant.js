@@ -10,10 +10,10 @@
   const kidCta = document.createElement('button');
   kidCta.type = 'button'; kidCta.id = 'kid-home-cta'; kidCta.className = 'btn primary kid-home-cta'; kidCta.hidden = true;
   const kidCtaTitle = document.createElement('span'), kidCtaSub = document.createElement('small');
-  kidCtaTitle.textContent = `🧒 ${L('Mon parcours enfant', 'My children’s path')}`;
-  kidCtaSub.textContent = L('Apprends les pièces avec Maître Sissa', 'Learn the pieces with Master Sissa');
+  kidCtaTitle.textContent = `🧒 ${L('Mode enfant', 'Children’s mode')}`;
+  kidCtaSub.textContent = L('Tuto débutant, jouer seul ou jouer à deux', 'Beginner tutorial, play alone or play with a friend');
   kidCta.append(kidCtaTitle, kidCtaSub);
-  kidCta.onclick = () => openKidPath();
+  kidCta.onclick = () => openKidHub();
   // juste sous le « Bonjour » (qui change de place entre téléphone et ordinateur)
   function placeKidCta() { const line = document.querySelector('#home .home-topline'); if (line) line.after(kidCta); }
   placeKidCta();
@@ -48,3 +48,20 @@
     });
   }
   function openKidPath() { returnTo = 'home'; renderTrain('kids'); show('train'); }
+  // Accueil du mode enfant : trois grands choix, le tuto débutant (le parcours ci-dessus), jouer seul contre
+  // l'ordinateur au niveau le plus facile, et jouer à deux sur le même appareil
+  function kidHubHtml() {
+    const done = Object.keys(kidDone()).filter((id) => KIDS.some((stage) => stage.id === id)).length;
+    const card = (key, icon, title, sub) => `<button type="button" class="btn replay-item kid-choice" data-train="${key}"><strong><span class="kid-icon" aria-hidden="true">${icon}</span> ${escHtml(title)}</strong><span>${escHtml(sub)}</span></button>`;
+    return `<div class="replay-items kid-hub">${[
+      card('kidhub:tuto', '📚', L('Tuto débutant', 'Beginner tutorial'), L(`Apprends les pièces une par une avec Maître Sissa · ${done}/${KIDS.length} étapes`, `Learn the pieces one by one with Master Sissa · ${done}/${KIDS.length} stages`)),
+      card('kidhub:solo', '🤖', L('Jouer seul', 'Play alone'), L('Une partie contre l’ordinateur, au niveau le plus facile', 'A game against the computer, at the easiest level')),
+      card('kidhub:duo', '👫', L('Jouer à deux', 'Play with a friend'), L('Une partie à deux sur le même écran, chacun son tour', 'A two-player game on the same screen, taking turns')),
+    ].join('')}</div>`;
+  }
+  function openKidHub() { returnTo = 'home'; renderTrain('kidhub'); show('train'); }
+  function kidHubChoice(id) {
+    if (id === 'tuto') { renderTrain('kids'); show('train'); return; }
+    if (id === 'solo') { startGame({ mode: 'ai', playerColor: 'w', level: 1 }, [], null, false); return; }
+    if (id === 'duo') startGame({ mode: 'local', playerColor: 'w', level: 1 }, [], null, false);
+  }

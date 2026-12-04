@@ -45,7 +45,7 @@
     if (kind === 'quests') return openShop();
     if (kind === 'resume') return resumeOpenLesson();
   });
-  $('btn-welcome').onclick = () => (settings.kidMode ? openKidPath() : show('welcome')); // mode enfant : droit au parcours enfant
+  $('btn-welcome').onclick = () => (settings.kidMode ? openKidHub() : show('welcome')); // mode enfant : droit au parcours enfant
   /* ---------- Administration : compte réservé au développeur, sans jeu ---------- */
   let adminSection = null, adminCache = null, adminQuery = '', adminSort = 'recent';
   const DAYMS = 86400000;
