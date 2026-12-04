@@ -7476,10 +7476,10 @@
   }
   function openKidHub() { returnTo = 'home'; renderTrain('kidhub'); show('train'); }
   // Parties enfant : l'ouverture est déjà jouée (cavaliers et fous sortis, petit roque des deux côtés) et il ne reste
-  // que les 3 pions qui protègent chaque roi, sans les dames : moins de pièces, une partie plus facile à suivre.
+  // que les 3 pions qui protègent chaque roi (les dames restent) : moins de pièces, une partie plus facile à suivre.
   // Les deux fous sont sortis pour que les tours se protègent sur la 1re rangée (sinon la colonne a ouverte
   // laisserait la tour a1 en prise dès le premier coup).
-  const KID_GAME_FEN = 'r4rk1/5ppp/2n2n2/2b3B1/2B3b1/2N2N2/5PPP/R4RK1 w - - 0 1';
+  const KID_GAME_FEN = 'r2q1rk1/5ppp/2n2n2/2b3B1/2B3b1/2N2N2/5PPP/R2Q1RK1 w - - 0 1';
   function kidHubChoice(id) {
     if (id === 'tuto') { renderTrain('kids'); show('train'); return; }
     if (id !== 'solo' && id !== 'duo') return;
