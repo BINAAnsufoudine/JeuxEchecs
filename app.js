@@ -5063,6 +5063,9 @@
   const seasonMonth = (d = new Date()) => d.toLocaleDateString(LOCALE, { month: 'long' });
   const BUILT_NATURE_COLLECTION_IDS = new Set(['plants', 'land', 'birds', 'ocean', 'ninjas', 'ancient', 'modern', 'auras', 'sabres', 'baobabs', 'dinos', 'kingdom', 'wood']);
   const AVAILABLE_NATURE_COLLECTIONS = NATURE_COLLECTIONS.filter((item) => BUILT_NATURE_COLLECTION_IDS.has(item.id));
+  // Mode enfant : seulement les 6 premiers thèmes, d'« Échecs en bois » à « Océan Indien »
+  const KID_THEMES = new Set(NATURE_COLLECTION_ORDER.slice(0, NATURE_COLLECTION_ORDER.indexOf('ocean') + 1));
+  const themeAllowed = (id) => !settings.kidMode || KID_THEMES.has(id);
   if (!store.get('natureNinjaDefaultMigrated', false)) {
     const previousCollection = store.get('natureCollection', null);
     if (!previousCollection || previousCollection === 'plants') store.set('natureCollection', 'ninjas');
@@ -5298,7 +5301,7 @@
     progress.style.width = `${Math.min(100, (points / maxPoints) * 100)}%`;
     progress.parentElement.setAttribute('aria-valuemax', String(maxPoints));
     progress.parentElement.setAttribute('aria-valuenow', String(Math.min(maxPoints, points)));
-    $('world-journey-track').innerHTML = now.map((world) => {
+    $('world-journey-track').innerHTML = now.filter((world) => themeAllowed(world.collection)).map((world) => {
       const collection = NATURE_COLLECTIONS.find((item) => item.id === world.collection) || { name: world.collection, icon: '♟️' };
       const complete = world.earned === world.titles.length;
       const currentWorld = !!current && current.collection === world.collection;
@@ -5347,6 +5350,9 @@
     const balance = currentNatureBalance(w, grade);
     $('home-rewards').setAttribute('aria-label', L(`Grade nature, ${balance.currency.name} et quêtes du jour`, `Nature rank, ${balance.currency.name}, and daily quests`));
     $('home-rewards').innerHTML = `<span class="lvl-badge">${gradeInfo.icon} ${grade}/10</span><span class="xp-bar" title="${L('Progression du grade', 'Rank progress')}"><i style="width:${gradePct}%"></i></span><span>${natureCurrencyAmount(balance.currency, balance.amount, true)}</span><span>🎯 ${done}/3</span>`;
+    // en mode enfant, un thème hors des 6 premiers est remplacé par Échecs en bois (le choix enregistré reste pour plus tard)
+    activeNatureCollection = store.get('natureCollection', activeNatureCollection);
+    if (!themeAllowed(activeNatureCollection)) activeNatureCollection = 'wood';
     const activeCollection = NATURE_COLLECTIONS.find((item) => item.id === activeNatureCollection) || NATURE_COLLECTIONS[0];
     if (grade < activeCollection.unlockGrade) activeNatureCollection = 'plants';
     const collection = NATURE_COLLECTIONS.find((item) => item.id === activeNatureCollection) || NATURE_COLLECTIONS[0];
@@ -5390,9 +5396,9 @@
     const season = NATURE_COLLECTIONS.find((item) => item.id === seasonTheme());
     if (season) {
       $('home-season').innerHTML = `<span>🏆 ${escHtml(L(`Saison ${/^[aeiouy]/i.test(seasonMonth()) ? 'd’' : 'de '}${seasonMonth()} : thème ${season.name} ${season.icon} à l’honneur, récompenses ×1,5 en jouant avec lui.`, `${seasonMonth()} season: ${season.name} ${season.icon} theme in the spotlight, rewards ×1.5 when you play with it.`))}</span>`
-        + (collection.id === season.id ? `<strong>${L('Bonus actif ✓', 'Bonus on ✓')}</strong>` : `<button type="button" class="btn" data-nature-collection="${season.id}">${L('Jouer ce thème', 'Play this theme')}</button>`);
+        + (!themeAllowed(season.id) ? '' : collection.id === season.id ? `<strong>${L('Bonus actif ✓', 'Bonus on ✓')}</strong>` : `<button type="button" class="btn" data-nature-collection="${season.id}">${L('Jouer ce thème', 'Play this theme')}</button>`);
     }
-    $('home-collection-tabs').innerHTML = AVAILABLE_NATURE_COLLECTIONS.map((item) => {
+    $('home-collection-tabs').innerHTML = AVAILABLE_NATURE_COLLECTIONS.filter((item) => themeAllowed(item.id)).map((item) => {
       const available = grade >= item.unlockGrade, selected = collection.id === item.id;
       const themeImage = HOME_BACKGROUND_IMAGES[item.id] || `fond_ecran/mini/${item.id}.webp?v=4`;
       return `<button type="button" class="home-collection-tab${selected ? ' selected' : ''}${available ? '' : ' locked'}" data-nature-collection="${item.id}" ${available ? '' : `aria-label="${escHtml(L(`${item.name}, se débloque au grade ${item.unlockGrade}`, `${item.name}, unlocks at rank ${item.unlockGrade}`))}"`} aria-pressed="${selected}" title="${escHtml(available ? item.name : L(`Débloqué au grade ${item.unlockGrade}`, `Unlocks at rank ${item.unlockGrade}`))}"${HOME_BACKGROUNDS.includes(item.id) ? ` style="background-image:url('${themeImage}')"` : ''}><span>${item.id === seasonTheme() ? '🏆 ' : ''}${item.icon} ${escHtml(item.name)}${available ? '' : ` · 🔒 ${item.unlockGrade}`}</span></button>`;
@@ -5531,7 +5537,7 @@
     if (!button) return;
     const selected = AVAILABLE_NATURE_COLLECTIONS.find((item) => item.id === button.dataset.natureCollection);
     const grade = adventureGrade(levelOf(walletState().xp).level);
-    if (!selected || grade < selected.unlockGrade) return;
+    if (!selected || grade < selected.unlockGrade || !themeAllowed(selected.id)) return;
     activeNatureCollection = selected.id;
     store.set('natureCollection', selected.id);
     renderHomeRewards();
@@ -5549,7 +5555,7 @@
     const button = event.target.closest('[data-world-collection]');
     if (!button) return;
     const selected = AVAILABLE_NATURE_COLLECTIONS.find((item) => item.id === button.dataset.worldCollection);
-    if (!selected) return;
+    if (!selected || !themeAllowed(selected.id)) return;
     activeNatureCollection = selected.id;
     store.set('natureCollection', selected.id);
     renderHomeRewards();
@@ -7415,7 +7421,13 @@
   // juste sous le « Bonjour » (qui change de place entre téléphone et ordinateur)
   function placeKidCta() { const line = document.querySelector('#home .home-topline'); if (line) line.after(kidCta); }
   placeKidCta();
-  function applyKidMode() { document.body.classList.toggle('kid-mode', !!settings.kidMode); kidCta.hidden = !settings.kidMode; }
+  let kidModeApplied = false;
+  function applyKidMode() {
+    document.body.classList.toggle('kid-mode', !!settings.kidMode); kidCta.hidden = !settings.kidMode;
+    // les thèmes proposés changent avec le mode enfant (pas au chargement : l'accueil n'est pas encore prêt)
+    if (kidModeApplied) renderHomeRewards();
+    kidModeApplied = true;
+  }
   applyKidMode();
   function kidPathHtml() {
     const done = kidDone();

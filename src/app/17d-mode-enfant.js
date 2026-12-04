@@ -17,7 +17,13 @@
   // juste sous le « Bonjour » (qui change de place entre téléphone et ordinateur)
   function placeKidCta() { const line = document.querySelector('#home .home-topline'); if (line) line.after(kidCta); }
   placeKidCta();
-  function applyKidMode() { document.body.classList.toggle('kid-mode', !!settings.kidMode); kidCta.hidden = !settings.kidMode; }
+  let kidModeApplied = false;
+  function applyKidMode() {
+    document.body.classList.toggle('kid-mode', !!settings.kidMode); kidCta.hidden = !settings.kidMode;
+    // les thèmes proposés changent avec le mode enfant (pas au chargement : l'accueil n'est pas encore prêt)
+    if (kidModeApplied) renderHomeRewards();
+    kidModeApplied = true;
+  }
   applyKidMode();
   function kidPathHtml() {
     const done = kidDone();
