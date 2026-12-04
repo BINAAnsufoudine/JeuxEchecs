@@ -66,15 +66,18 @@
     ].join('')}</div>`;
   }
   function openKidHub() { returnTo = 'home'; renderTrain('kidhub'); show('train'); }
-  // Parties enfant : l'ouverture est déjà jouée (cavaliers et fous sortis, petit roque des deux côtés) et il ne reste
-  // que les 3 pions qui protègent chaque roi (les dames restent) : moins de pièces, une partie plus facile à suivre.
-  // Les deux fous sont sortis pour que les tours se protègent sur la 1re rangée (sinon la colonne a ouverte
-  // laisserait la tour a1 en prise dès le premier coup).
-  const KID_GAME_FEN = 'r2q1rk1/5ppp/2n2n2/2b3B1/2B3b1/2N2N2/5PPP/R2Q1RK1 w - - 0 1';
+  // Parties enfant : elles commencent près de la finale, avec peu de pièces, pour que l'enfant joue des positions
+  // simples avant d'affronter les ouvertures. Une position tirée au hasard parmi trois, équilibrées : chaque pièce
+  // qu'on peut prendre au premier coup peut être reprise aussitôt.
+  const KID_GAME_FENS = [
+    '3r2k1/p4ppp/2n5/8/8/2N5/P4PPP/3R2K1 w - - 0 1', // une tour, un cavalier et 4 pions chacun
+    '4rk2/1p2bppp/8/8/8/4B3/1P3PPP/4RK2 w - - 0 1', // une tour, un fou et 4 pions chacun
+    '4rk2/ppp3pp/8/8/8/8/PPP3PP/4RK2 w - - 0 1', // une tour et 5 pions chacun
+  ];
   function kidHubChoice(id) {
     if (id === 'tuto') { renderTrain('kids'); show('train'); return; }
     if (id !== 'solo' && id !== 'duo') return;
-    startGame({ mode: id === 'solo' ? 'ai' : 'local', playerColor: 'w', level: 1, fen: KID_GAME_FEN, kid: true }, [], null, false);
+    startGame({ mode: id === 'solo' ? 'ai' : 'local', playerColor: 'w', level: 1, fen: KID_GAME_FENS[Math.floor(Math.random() * KID_GAME_FENS.length)], kid: true }, [], null, false);
     // le coach n'est pas affiché dans ces parties : un message court explique la position de départ
-    toast(L('La partie commence déjà avancée : les cavaliers et les fous sont sortis, et chaque roi est à l’abri derrière ses 3 pions. À toi de jouer !', 'The game starts already under way: the knights and bishops are out, and each king is safe behind its 3 pawns. Your move!'));
+    toast(L('La partie commence déjà avancée, près de la fin : il ne reste que quelques pièces. À toi de jouer !', 'The game starts already well under way, near the end: only a few pieces are left. Your move!'));
   }
