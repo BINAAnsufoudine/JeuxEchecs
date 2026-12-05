@@ -67,12 +67,12 @@
   }
   function openKidHub() { returnTo = 'home'; renderTrain('kidhub'); show('train'); }
   // Parties enfant : elles commencent près de la finale, avec peu de pièces, pour que l'enfant joue des positions
-  // simples avant d'affronter les ouvertures. Une position tirée au hasard parmi trois, équilibrées : chaque pièce
-  // qu'on peut prendre au premier coup peut être reprise aussitôt.
+  // simples avant d'affronter les ouvertures. Une position tirée au hasard parmi trois, équilibrées et calmes :
+  // aucune pièce n'en attaque une autre au départ (pas de tours face à face), quel que soit le camp qui joue.
   const KID_GAME_FENS = [
-    '3r2k1/p4ppp/2n5/8/8/2N5/P4PPP/3R2K1 w - - 0 1', // une tour, un cavalier et 4 pions chacun
-    '4rk2/1p2bppp/8/8/8/4B3/1P3PPP/4RK2 w - - 0 1', // une tour, un fou et 4 pions chacun
-    '4rk2/ppp3pp/8/8/8/8/PPP3PP/4RK2 w - - 0 1', // une tour et 5 pions chacun
+    '4r1k1/p4ppp/2n5/8/8/2N5/P4PPP/3R2K1 w - - 0 1', // une tour, un cavalier et 4 pions chacun
+    '3r2k1/1p3ppp/4b3/8/8/4B3/1P3PPP/2R3K1 w - - 0 1', // une tour, un fou et 4 pions chacun
+    '6k1/pp2bppp/2n5/8/8/2N5/PP2BPPP/6K1 w - - 0 1', // un cavalier, un fou et 5 pions chacun
   ];
   function kidHubChoice(id) {
     if (id === 'tuto') { renderTrain('kids'); show('train'); return; }
