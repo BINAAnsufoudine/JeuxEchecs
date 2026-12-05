@@ -42,8 +42,12 @@
     if (index < 0) return;
     if (!kidUnlocked(index)) { toast(L('Termine d’abord l’étape d’avant !', 'Finish the previous stage first!')); return; }
     const stage = KIDS[index];
-    // l'enfant joue toujours les Blancs, en bas de l'échiquier
-    const steps = stage.steps.map((st) => ({ ...st, side: 'w' }));
+    // l'enfant joue toujours les Blancs, en bas de l'échiquier. Un épisode de l'histoire n'a pas d'échiquier à lui :
+    // il montre celui de l'étape suivante (la pièce présentée), sinon l'écran garderait la fin de l'étape d'avant.
+    const steps = stage.steps.map((st, i) => {
+      const fen = st.fen || (stage.steps.slice(i + 1).find((next) => next.fen) || {}).fen;
+      return { ...st, side: 'w', ...(fen && !st.fen ? { fen } : {}) };
+    });
     startTrainer({ title: `${stage.icon} ${stage.name}`, theme: 'mat', resume: `kid:${stage.id}`, back: 'train' }, steps, () => {
       const done = kidDone(), first = !done[stage.id];
       done[stage.id] = Date.now(); store.set('kidPath', done);
