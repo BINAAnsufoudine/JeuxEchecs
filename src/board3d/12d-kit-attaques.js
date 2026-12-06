@@ -211,6 +211,24 @@
           for (const k of [-1, 1]) { const arm = new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 0.6, 6), gold); arm.position.set(k * 0.2, 1.0, 0.08); arm.rotation.z = -k * 0.5; arm.rotation.x = -0.8; f.add(arm); }
           f.userData.a = a; g.add(f); s.anc.push(f);
         }
+      } else if (style === 'riz') {
+        // La montagne de riz (Le Royaume de Sissa) : un grand bol d'or apparaît au-dessus du roi et verse du riz,
+        // un grain, puis deux, puis quatre… en doublant comme dans la légende, jusqu'à recouvrir le roi
+        u.camera.widePosition.set(Math.sin(yaw) * 13, 4.5, Math.cos(yaw) * 13); u.camera.wideTarget.set(P.x * 0.5, 2.2, P.z * 0.5);
+        if (this.weatherGroup) { s.weatherShown = this.weatherGroup.visible; this.weatherGroup.visible = false; }
+        s.skyMat = new T.MeshBasicMaterial({ color: 0xffc95a, transparent: true, opacity: 0, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false });
+        g.add(this.kitSky(s.skyMat));
+        s.bowl = new T.Group(); s.bowl.position.set(P.x, 5.2, P.z); g.add(s.bowl);
+        const goldM = std(0xe0b84a, { metalness: 0.7, roughness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.4 });
+        const bowl = new T.Mesh(new T.SphereGeometry(0.75, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), goldM); bowl.material.side = T.DoubleSide; s.bowl.add(bowl);
+        const rim = new T.Mesh(new T.TorusGeometry(0.75, 0.06, 8, 28), goldM); rim.rotation.x = Math.PI / 2; s.bowl.add(rim);
+        const heap = new T.Mesh(new T.SphereGeometry(0.68, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(0xfbf6e6, { roughness: 0.9 })); heap.scale.y = 0.4; s.bowl.add(heap);
+        // grains : un seul maillage instancié, le n-ième grain part au temps 0,8 + 0,22 × log2(n + 1)
+        const N = 420, grain = new T.SphereGeometry(0.035, 6, 4); grain.scale(1, 1, 2.2);
+        s.grains = new T.InstancedMesh(grain, std(0xfffaf0, { roughness: 0.7, emissive: 0x3a3428, emissiveIntensity: 0.3 }), N); s.grains.frustumCulled = false; g.add(s.grains);
+        s.grainData = []; for (let i = 0; i < N; i++) s.grainData.push({ t0: 0.8 + 0.22 * Math.log2(i + 1), a: Math.random() * Math.PI * 2, r: Math.random(), spin: Math.random() * 6 });
+        s.dummy = new T.Object3D();
+        s.mound = new T.Mesh(new T.ConeGeometry(1, 1, 28), std(0xf6f0dc, { roughness: 0.95, flatShading: true })); s.mound.position.set(P.x, 0, P.z); s.mound.visible = false; g.add(s.mound);
       } else if (style === 'meteores') {
         // le ciel s'embrase, une météorite tombe sur le roi, l'onde de choc couche les fougères
         u.camera.widePosition.set(Math.sin(yaw) * 15, 5, Math.cos(yaw) * 15); u.camera.wideTarget.set(0, 2.8, 0);
@@ -424,6 +442,26 @@
           m.rotation.y = Math.atan2(P.x - m.position.x, P.z - m.position.z); m.visible = e > 1.1 && after < 1.9;
         }
         s.pull = after > 0 ? new T.Vector3(P.x - Math.sin(s.yaw) * after * after * 3.6, after * after * 2.4, P.z - Math.cos(s.yaw) * after * after * 3.6) : null;
+      } else if (style === 'riz') {
+        s.skyMat.opacity = 0.55 * smooth((e - 0.2) / 1) * (1 - smooth((after - 1.2) / 1));
+        s.bowl.visible = e > 0.3 && after < 1; s.bowl.scale.setScalar(Math.max(0.01, smooth((e - 0.3) / 0.5) * (1 - smooth(after / 0.8))));
+        s.bowl.rotation.z = smooth((e - 0.6) / 0.4) * 0.5 + Math.sin(t * 3) * 0.04;
+        // la montagne monte jusqu'à couvrir le roi au moment du mat
+        const H = 1.45 * smooth((e - 1.1) / (hit - 1.1)); s.mound.visible = H > 0.02;
+        s.mound.scale.set(H * 0.95 + 0.01, H + 0.01, H * 0.95 + 0.01); s.mound.position.y = H / 2;
+        const top = 5.0, d = s.dummy;
+        for (let i = 0; i < s.grainData.length; i++) {
+          const q = s.grainData[i], k = e - q.t0;
+          if (k < 0 || k > 1.1 || after > 1.6) { d.scale.setScalar(0); }
+          else {
+            const fall = Math.min(1, k / 0.9), y = top - (top - H) * fall * fall, spread = q.r * 0.25 + fall * q.r * 0.35;
+            d.position.set(P.x + 0.3 + Math.cos(q.a) * spread, Math.max(H * 0.6, y), P.z + Math.sin(q.a) * spread);
+            d.rotation.set(q.spin + t * 4, q.a, 0); d.scale.setScalar(k > 0.95 ? 0 : 1);
+          }
+          d.updateMatrix(); s.grains.setMatrixAt(i, d.matrix);
+        }
+        s.grains.instanceMatrix.needsUpdate = true;
+        if (after > 0 && !s.boom) { s.boom = true; this.sabreBurst(P, t, [0xfff3c4, 0xffd27a, 0xffffff], 26, 1.6, 1.2); this.shakeUntil = t + 0.4; this.shakeAmp = 0.08; }
       } else if (style === 'meteores') {
         s.skyMat.opacity = smooth((e - 0.2) / 1);
         const k = clamp((e - 0.7) / (hit - 0.7)), f = new T.Vector3(-Math.sin(s.yaw) * 13 + 6, 16, -Math.cos(s.yaw) * 13);

@@ -247,6 +247,24 @@ Dinosaures, sans humains. Blancs : la Vallée des Fougères (peau verte, ventre 
 
 ---
 
+## Le Royaume de Sissa
+
+Thème du mode enfant, tiré de la légende de Sissa racontée dans le parcours enfant : personnages souriants, aucune violence (les pièces prises tombent ou s'envolent). Blancs : le royaume du Soleil (rouge, crème et or, blason soleil). Noirs : le royaume de la Lune (indigo et argent, blason croissant). Plateau : le palais du roi (terrain `palais`, météo `sun` imposée), cour de grès, palais blanc à coupole d'or, minarets, kiosques, palmiers et massifs fleuris, montagnes bleues au loin. Il passe en tête des onglets et reste hors du cycle des saisons et des titres de mondes. En mode enfant c'est le thème proposé par défaut.
+
+| Pièce | Personnage | Prise |
+|---|---|---|
+| Pion | petit soldat au turban, lance et bouclier rond | pas en avant, la pièce tombe |
+| Cavalier | cavalier enturbanné sur son cheval, lance | bond en L, la pièce rebondit |
+| Fou | conseiller à grand turban et lunettes, bâton étoilé et rouleau | vague d'étoiles, la pièce rebondit |
+| Tour | tour de pierre sur roues, fenêtres-yeux et sourire, drapeau | elle roule et pousse la pièce au loin |
+| Dame | reine en sari, tresse et diadème | coup de sabre doux, la pièce tombe |
+| Roi | roi à grande couronne et sceptre | rayon de lumière, la pièce s'envole |
+
+- **Mat** (`THEME_MATE.sissa`, style `riz`) : *La montagne de riz*, le ciel devient doré, un bol d'or verse des grains de riz qui doublent à chaque vague, comme dans la légende, et le roi disparaît sous la montagne.
+- **Code** : modèles dans `sissa3d.js`, fiches dans `KIT_ATTACKS.sissa`, décor dans `buildPalaceCourt` (`01-scene-terrain.js`), mat dans `12d-kit-attaques.js`.
+
+---
+
 ## Ajouter ou modifier un thème
 
 1. Pièces : un fichier qui remplit `window.ThemeModels[id].build(THREE, piece)` (voir `themes3d.js`, `ocean3d.js`, `warriors3d.js`, `auras3d.js`, `sabres3d.js`).

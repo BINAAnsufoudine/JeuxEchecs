@@ -1116,6 +1116,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .shop-title-art.auras { --title-ground:#36316e; background: radial-gradient(ellipse at 75% 20%,#bfeaff 0%,transparent 40%),linear-gradient(#1b3f8a 0%,#5fa8e8 62%,#c04bff 100%); }
 .shop-title-art.sabres { --title-ground:#3a2838; background: radial-gradient(ellipse at 75% 22%,#f6dcb0 0%,transparent 34%),linear-gradient(#2a2140 0%,#8a4a5a 58%,#e3a46b 100%); }
 .shop-title-art.baobabs { --title-ground:#7a3a1e; background: radial-gradient(ellipse at 72% 26%,#ffe9a8 0%,transparent 34%),linear-gradient(#3a1f4a 0%,#d0603a 58%,#f3b45a 100%); }
+.shop-title-art.sissa { --title-ground:#d9c49a; background: radial-gradient(ellipse at 74% 24%,#fff1a8 0%,transparent 30%),linear-gradient(#7fb6e8 0%,#bcd8f2 60%,#f1e3c2 100%); }
 .shop-title-art.dinos { --title-ground:#3f5a2e; background: radial-gradient(ellipse at 74% 24%,#ffb13b 0%,transparent 30%),linear-gradient(#5a1f24 0%,#c26a3a 60%,#e8b06a 100%); }
 .shop-title-art.ninjas { --title-ground:#473a61; background: radial-gradient(ellipse at 75% 20%,#8765a4 0%,transparent 37%),linear-gradient(#202341 0%,#484067 65%,#252a3e 100%); }
 .shop-title-art.ninjas::after { width: 54px; height: 54px; background: rgba(242,187,76,.5); }

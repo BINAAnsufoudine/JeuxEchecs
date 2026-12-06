@@ -182,6 +182,7 @@
         else if (style === 'nova') { c.holder.visible = after < 0.05; } // le roi blanc disparaît dans l'explosion
         else if (style === 'boulder' || style === 'crystalcomet' || style === 'nilocomet') { root.scale.y = u.kingBase.scale.y * Math.max(0.2, 1 - after * 4); }
         else if (style === 'ancetres') { const L = u.kitMate.pull; if (L) c.holder.position.copy(L); c.holder.visible = after < 1.9; } // emporté vers le soleil couchant
+        else if (style === 'riz') { root.position.y = -Math.min(0.4, after * 0.8); c.holder.visible = after < 0.05; } // recouvert par la montagne de riz
         else if (style === 'meteores') { root.scale.y = u.kingBase.scale.y * Math.max(0.15, 1 - after * 4); }
         else if (style === 'couleelave') { root.position.y = -Math.min(0.7, after * 0.9); c.holder.visible = after < 0.9; } // englouti par la lave
         else if (style === 'lions') { root.rotation.z = Math.PI / 2 * smooth(after / 0.4); root.position.y = 0.05; const k = smooth((after - 0.9) / 0.5); root.scale.copy(u.kingBase.scale).multiplyScalar(Math.max(0.02, 1 - k)); c.holder.visible = after < 1.4; } // renversé, puis dévoré par la meute

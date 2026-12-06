@@ -20,6 +20,7 @@
     castle: { name: 'Cour du château de Hakuro', sky: 0x6a4a6e, ground: 0x6b5f58, wood: 0x4a3324, frame: ['#7a5234', '#553622', '#38241a'], squares: ['#d9b98a', '#5c3a24'], kind: 'castle' },
     banco: { name: 'Cour royale de Zalimba', sky: 0xb0522e, ground: 0xa87a5a, wood: 0x5a2e14, frame: ['#b8683a', '#7a3a1e', '#4a2412'], squares: ['#e2b07a', '#7a3a1e'], kind: 'banco' },
     volcano: { name: 'Clairière du Volcan', sky: 0x8a4a3a, ground: 0x6f7350, wood: 0x3a3228, frame: ['#6a6256', '#4a443c', '#2e2a26'], squares: ['#c9c4b4', '#55504a'], kind: 'volcano' },
+    palais: { name: 'Palais du roi', sky: 0x7fb6e8, ground: 0xd9c49a, wood: 0x6a3a1e, frame: ['#c9a25a', '#9a6a2e', '#5a3a1a'], squares: ['#f1e3c2', '#a8743a'], kind: 'palace' },
     beach: { name: 'Plage tropicale', sky: 0x6cc5e8, ground: 0xa88a54, wood: 0x8a6a42, frame: ['#b98d57', '#8a6238', '#5f4226'], squares: ['#ead6a0', '#b98a4c'], kind: 'beach' },
   };
   // overcast : part de gris dans le ciel ; wind : force du vent (pluie penchée, rafales) ; snow : flocons
@@ -54,6 +55,7 @@
     sabres: { w: 'sakura', b: 'lunepourpre' },
     baobabs: { w: 'ancetres', b: 'harmattan' },
     dinos: { w: 'meteores', b: 'couleelave' },
+    sissa: { w: 'riz', b: 'riz' }, // la montagne de riz de la légende, dans les deux camps
   };
   // Couleurs de la mise en scène des mats de thème : [lumière, trace au sol]
   const THEME_MATE_COLORS = {
@@ -63,7 +65,7 @@
     constellation: [0x9fe3ff, 0x16306e], nova: [0xff3d3d, 0x1a0712],
     temple: [0xffffff, 0x16306e], nilocomet: [0x4cc3ff, 0x16306e], dawncross: [0xffd27a, 0x5a4210], fortress: [0x7fd8ff, 0x343a4e], cloudbreath: [0xdff4ff, 0x4a6a9e],
     shadeswarm: [0xc04bff, 0x1a0a2e], bounty: [0xff3d6e, 0x2d2219], lasernet: [0x9ef7ff, 0x2a1636], eruption: [0xff7a1a, 0x2b2326], crystalcomet: [0xc04bff, 0x14101f],
-    ancetres: [0xffc247, 0x5a2e14], harmattan: [0xd9b25a, 0x3a2414], orage: [0xcfe6ff, 0x1c1a1e], lions: [0xffc247, 0x5a2e14], pietine: [0xd9b27a, 0x3a2414], lance: [0xffc247, 0x6e0a0a], meteores: [0xff8a2a, 0x2a1a14], couleelave: [0xff5a1a, 0x1a0e0a],
+    ancetres: [0xffc247, 0x5a2e14], harmattan: [0xd9b25a, 0x3a2414], orage: [0xcfe6ff, 0x1c1a1e], lions: [0xffc247, 0x5a2e14], pietine: [0xd9b27a, 0x3a2414], lance: [0xffc247, 0x6e0a0a], meteores: [0xff8a2a, 0x2a1a14], couleelave: [0xff5a1a, 0x1a0e0a], riz: [0xfff3c4, 0xd9c49a],
     sakura: [0xf9d2dc, 0x4a3324], lunepourpre: [0xff3b3b, 0x050305], dragonw: [0xffe066, 0x3a2410], tigreb: [0xb45cff, 0x120618],
     fracasw: [0xff8a26, 0x1a100a], fracasb: [0xb45cff, 0x120a1c], arcw: [0xffd27a, 0x3a2410], arcb: [0xc98cff, 0x1a0a2e],
     ridew: [0xff8a26, 0x3a2410], rideb: [0xb45cff, 0x1a0a2e], lamew: [0xff8a26, 0x3a2410], lameb: [0xb45cff, 0x1a0a2e],
@@ -90,6 +92,8 @@
              b: { jet: 0xc04bff, foam: 0xff3d6e, bub: 0x7a2bff, charge: 0xe58bff, boom: [0xff3d6e, 0xc04bff, 0x2a1636], debris: [0x2a1636, 0xc04bff], burst: [0xe58bff, 0xc04bff, 0xff3d6e], bits: [0xc04bff, 0xff3d6e] } },
     dinos: { w: { jet: 0xa8e05a, foam: 0xf0e68c, bub: 0x3f8f4a, charge: 0xf0e68c, boom: [0xf0e68c, 0xa8e05a, 0x2e6b3f], debris: [0x55504a, 0xc9c4b4], burst: [0xf0e68c, 0xa8e05a, 0x2e6b3f], bits: [0x55504a, 0xa8e05a] },
              b: { jet: 0xff6a1a, foam: 0xffd24d, bub: 0x7a1a10, charge: 0xffd24d, boom: [0xffd24d, 0xff6a1a, 0x7a1a10], debris: [0x2a2226, 0xff6a1a], burst: [0xffd24d, 0xff6a1a, 0x7a1a10], bits: [0x2a2226, 0xff6a1a] } },
+    sissa: { w: { jet: 0xf2c94c, foam: 0xfff1c8, bub: 0xe0b84a, charge: 0xfff1c8, boom: [0xfff1c8, 0xf2c94c, 0xb8322a], debris: [0xa8743a, 0xf1e3c2], burst: [0xfff1c8, 0xf2c94c, 0xb8322a], bits: [0xf1e3c2, 0xf2c94c] },
+             b: { jet: 0x9fc0ff, foam: 0xe8ecf5, bub: 0x5a78c8, charge: 0xe8ecf5, boom: [0xe8ecf5, 0x9fc0ff, 0x26346e], debris: [0x4e5462, 0xc8d0e0], burst: [0xe8ecf5, 0x9fc0ff, 0x26346e], bits: [0x4e5462, 0x9fc0ff] } },
     baobabs: { w: { jet: 0xffc247, foam: 0xfff1a8, bub: 0xe3aa2c, charge: 0xfff1a8, boom: [0xfff1a8, 0xffc247, 0xb8322a], debris: [0x7a3a1e, 0xe2b07a], burst: [0xfff1a8, 0xffc247, 0xb8322a], bits: [0x7a3a1e, 0xffc247] },
                b: { jet: 0xb5793a, foam: 0xe6d7b4, bub: 0x2b3a7a, charge: 0xe6d7b4, boom: [0xe6d7b4, 0xb5793a, 0x2b3a7a], debris: [0x3a2414, 0xb5793a], burst: [0xe6d7b4, 0xb5793a, 0x2b3a7a], bits: [0x3a2414, 0xb5793a] } },
     // L'Âge des Sabres : le feu orange et or des Blancs, le feu violet des Noirs (pour les ripostes dans les mélanges de thèmes)
@@ -111,6 +115,7 @@ const SABRE_MATE_TIME = { sakura: [3, 5.2], lunepourpre: [3, 5.4], dragonw: [1.7
 const KIT_PAL = {
   baobabs: { w: [0xffc247, 0xfff1a8, 0xb8322a, 0xffffff], b: [0xb5793a, 0xe6d7b4, 0x2b3a7a, 0xffffff] },
   dinos: { w: [0xa8e05a, 0xf0e68c, 0x2e6b3f, 0xffffff], b: [0xff6a1a, 0xffd24d, 0x7a1a10, 0xffe9a8] },
+  sissa: { w: [0xf2c94c, 0xfff1c8, 0xb8322a, 0xffffff], b: [0x9fc0ff, 0xe8ecf5, 0x26346e, 0xffffff] },
 };
 const KIT_ATTACKS = {
   baobabs: {
@@ -139,15 +144,26 @@ const KIT_ATTACKS = {
     n: { gap: 0.72, leap: 1.1, wind: 0.4, burn: true, end: 'fall', impact: 'claws', during: 'fire', recover: 0.8 },
     P: { gap: 0.6, leap: 0.55, wind: 0.32, end: 'bounce', recover: 0.7 }, p: { gap: 0.6, leap: 0.55, wind: 0.32, end: 'bounce', recover: 0.7 },
   },
+  // Le Royaume de Sissa (mode enfant) : des attaques douces, sans feu ni griffes ; la pièce prise s'envole ou rebondit
+  // hors du plateau. Roi : rayon de soleil ou de lune ; dame : coup de sabre ; tour : elle fonce tout droit et pousse ;
+  // fou : l'étoile magique du conseiller ; cavalier : saut par-dessus ; pion : coup de lance.
+  sissa: {
+    K: { shot: 'ray', wind: 0.6, fly: [0.12, 0], end: 'skyward', recover: 0.8, big: 1.1 }, k: { shot: 'ray', wind: 0.6, fly: [0.12, 0], end: 'skyward', recover: 0.8, big: 1.1 },
+    Q: { gap: 0.72, wind: 0.55, impact: 'slash', end: 'fall', recover: 0.8 }, q: { gap: 0.72, wind: 0.55, impact: 'slash', end: 'fall', recover: 0.8 },
+    R: { gap: 0.78, wind: 0.4, end: 'fling', shake: 0.1, recover: 0.85 }, r: { gap: 0.78, wind: 0.4, end: 'fling', shake: 0.1, recover: 0.85 },
+    B: { shot: 'wave', wind: 0.5, fly: [0.25, 0.08], end: 'bounce', recover: 0.8 }, b: { shot: 'wave', wind: 0.5, fly: [0.25, 0.08], end: 'bounce', recover: 0.8 },
+    N: { gap: 0.75, leap: 1.0, wind: 0.4, end: 'bounce', recover: 0.8 }, n: { gap: 0.75, leap: 1.0, wind: 0.4, end: 'bounce', recover: 0.8 },
+    P: { gap: 0.62, wind: 0.5, end: 'fall', recover: 0.7 }, p: { gap: 0.62, wind: 0.5, end: 'fall', recover: 0.7 },
+  },
 };
-const KIT_STYLES = new Set(['ancetres', 'harmattan', 'orage', 'lions', 'pietine', 'lance', 'meteores', 'couleelave']);
+const KIT_STYLES = new Set(['ancetres', 'harmattan', 'orage', 'lions', 'pietine', 'lance', 'meteores', 'couleelave', 'riz']);
 // Empire des Baobabs : les reines ont leur propre mat, l'orage (danse, nuages noirs, pluie et vent, éclairs, cendres),
 // les cavaliers le leur, la meute (trois lions entrent sur le plateau, attaquent le roi avec le cavalier, le dévorent
 // et repartent en laissant une case rouge),
 // et les tours le leur : l'éléphant se cabre, piétine trois fois le roi de ses pattes de devant, puis retourne
 // sur sa case en laissant un trou à la place du roi ; les pions : courte lutte, puis la lance transperce le roi
 const KIT_PIECE_MATE = { baobabs: { Q: 'orage', q: 'orage', N: 'lions', n: 'lions', R: 'pietine', r: 'pietine', P: 'lance', p: 'lance' } };
-const KIT_MATE_TIME = { orage: [4.2, 8], lions: [3.4, 6.8], pietine: [3.6, 5.8], lance: [3.1, 5.6] }; // [impact, durée]
+const KIT_MATE_TIME = { orage: [4.2, 8], lions: [3.4, 6.8], pietine: [3.6, 5.8], lance: [3.1, 5.6], riz: [3.4, 6] }; // [impact, durée]
 const AURA_CRATER_PLIES = 6; // Saga des Auras : durée d'un cratère, en demi-coups
 const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
 
@@ -583,6 +599,55 @@ const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
       for (let i = 0; i < 10; i++) { const a = i * 2.4, r = 7.6 + (i % 3) * 1.6; const m = add(new T.DodecahedronGeometry(0.5 + (i % 3) * 0.25, 0), i % 2 ? rock : rockLight, Math.cos(a) * r, -0.2, Math.sin(a) * r, 1, 0.7, 1); m.rotation.y = i; }
     }
 
+    // Palais du roi (thème Le Royaume de Sissa) : palais blanc à dômes dorés et minarets, toujours à l'arrière-plan,
+    // kiosques à coupole, palmiers et buissons fleuris dans la cour
+    buildPalaceCourt(add, mat, moundGeo) {
+      const T = this.THREE, white = mat(0xf3ead8), cream = mat(0xe3d2ac), gold = mat(0xe0b84a, { metalness: 0.55, roughness: 0.35 }), arch = mat(0x5a3a2a), red = mat(0xb8322a), blue = mat(0x2c3a7a);
+      const box = new T.BoxGeometry(1, 1, 1), pillar = new T.CylinderGeometry(0.12, 0.14, 1, 10);
+      // dôme en bulbe : profil tourné autour de l'axe
+      const onion = (() => { const pts = []; for (let i = 0; i <= 14; i++) { const k = i / 14, r = Math.sin(Math.min(1, k * 1.25) * Math.PI) * (1 - k * 0.55) + (k > 0.85 ? 0 : 0.02); pts.push(new T.Vector2(Math.max(0.001, r * 0.5), k * 1.15)); } return new T.LatheGeometry(pts, 20); })();
+      const spire = new T.ConeGeometry(0.06, 0.5, 8);
+      const pivot = new T.Group(), palace = new T.Group(); pivot.add(palace); palace.position.set(0, -0.4, -9.4); palace.scale.setScalar(0.78); this.terrainGroup.add(pivot);
+      const part = (...o) => { const m = add(...o); palace.add(m); return m; };
+      // terrasse, corps du palais et galerie d'arcades
+      part(box, cream, 0, 0.3, 0, 15, 0.6, 3.4);
+      part(box, white, 0, 1.9, 0, 11, 2.6, 2.4);
+      for (let i = 0; i < 9; i++) { const x = -4.4 + i * 1.1; part(box, arch, x, 1.5, 1.21, 0.62, 1.3, 0.04, false); part(new T.CylinderGeometry(0.31, 0.31, 0.04, 14, 1, false, 0, Math.PI), arch, x, 2.15, 1.21, 1, 1, 1, false).rotation.set(Math.PI / 2, 0, Math.PI / 2); }
+      part(box, gold, 0, 3.24, 0, 11.2, 0.1, 2.6);
+      // grand dôme central sur son tambour, deux dômes moyens
+      part(new T.CylinderGeometry(1.25, 1.35, 1, 18), white, 0, 3.7, 0);
+      part(onion, gold, 0, 4.15, 0, 3, 2.4, 3); part(spire, gold, 0, 7.05, 0); part(new T.SphereGeometry(0.12, 10, 8), red, 0, 6.8, 0);
+      for (const x of [-3.6, 3.6]) { part(new T.CylinderGeometry(0.7, 0.75, 0.7, 16), white, x, 3.6, 0); part(onion, gold, x, 3.9, 0, 1.6, 1.4, 1.6); part(spire, gold, x, 5.55, 0, 0.8, 0.8, 0.8); }
+      // quatre minarets et leurs petits dômes, avec un étendard
+      for (const [x, z] of [[-6.6, 1.2], [6.6, 1.2], [-6.6, -1.2], [6.6, -1.2]]) {
+        part(new T.CylinderGeometry(0.35, 0.45, 5.4, 12), white, x, 2.7, z);
+        for (const y of [2.2, 4]) part(new T.CylinderGeometry(0.52, 0.52, 0.14, 12), gold, x, y, z);
+        part(onion, gold, x, 5.4, z, 0.95, 0.95, 0.95); part(spire, gold, x, 6.5, z, 0.6, 0.6, 0.6);
+      }
+      for (const [x, c] of [[-6.6, red], [6.6, blue]]) { part(new T.CylinderGeometry(0.025, 0.025, 1.3, 5), arch, x, 7.1, 1.2); part(box, c, x + 0.32, 7.5, 1.2, 0.6, 0.36, 0.03); }
+      // grande porte
+      part(box, gold, 0, 1.45, 1.23, 1.5, 2.3, 0.05, false); part(box, arch, 0, 1.3, 1.26, 1.15, 1.9, 0.04, false);
+      this.castleKeep = pivot;
+      // kiosques à coupole (chhatris) aux coins de la cour
+      for (const [x, z] of [[-8.6, -6.4], [8.6, -6.4], [-9, 5.6], [9, 5.6]]) {
+        add(box, cream, x, -0.35, z, 2, 0.3, 2);
+        for (const [dx, dz] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) add(pillar, white, x + dx, 0.45, z + dz, 1, 1.3, 1);
+        add(box, gold, x, 1.15, z, 1.9, 0.12, 1.9); add(onion, white, x, 1.2, z, 1.5, 1.1, 1.5); add(spire, gold, x, 2.6, z, 0.7, 0.7, 0.7);
+      }
+      // palmiers et buissons fleuris (bougainvilliers roses, soucis orangés)
+      const trunk = mat(0x8a6a45), frondM = mat(0x2f8f4a, { flatShading: true }), frond = new T.ConeGeometry(0.16, 1.5, 4), stem = new T.CylinderGeometry(0.1, 0.18, 2.6, 7);
+      for (const [x, z, lean] of [[-11, -2.5, 0.1], [11.2, -2, -0.12], [-11.6, 2.6, -0.08], [11.4, 2.2, 0.1], [-6.6, -8.6, 0.06], [6.8, -8.4, -0.06]]) {
+        const g = new T.Group(); g.position.set(x, -0.5, z); g.rotation.z = lean; this.terrainGroup.add(g);
+        const t = new T.Mesh(stem, trunk); t.position.y = 1.3; t.castShadow = true; g.add(t);
+        for (let k = 0; k < 7; k++) { const arm = new T.Group(); arm.position.y = 2.6; arm.rotation.y = k / 7 * Math.PI * 2; const f = new T.Mesh(frond, frondM); f.position.x = 0.65; f.rotation.z = -Math.PI / 2 - 0.5; f.scale.z = 0.3; f.castShadow = true; arm.add(f); g.add(arm); }
+      }
+      const leaves = mat(0x3c6a34, { flatShading: true }), pink = mat(0xe0559a, { flatShading: true }), orange = mat(0xf29a2a, { flatShading: true });
+      for (const [x, z, s, i] of [[-7.2, -2.4, 1, 0], [7.3, -2.2, 1.1, 1], [-7.4, 2.4, 0.9, 1], [7.2, 2.6, 1, 0], [-3.8, -7, 0.9, 0], [3.8, -7.2, 0.9, 1], [-3.6, 7.2, 0.8, 1], [3.8, 7, 0.85, 0]]) {
+        add(moundGeo, leaves, x, -0.2, z, 1.4 * s, 0.9 * s, 1.2 * s);
+        for (let k = 0; k < 6; k++) { const a = k * 1.05; add(moundGeo, i ? pink : orange, x + Math.cos(a) * 0.45 * s, 0.05 + (k % 2) * 0.12, z + Math.sin(a) * 0.4 * s, 0.32 * s, 0.26 * s, 0.32 * s, false); }
+      }
+    }
+
     // Cour royale de Zalimba : palais en banco hérissé de poutres (toujours à l'arrière-plan), cases rondes, baobabs
     buildRoyalCourt(add, mat, moundGeo) {
       const T = this.THREE, banco = mat(0xb8683a), bancoDark = mat(0xa35a30), beam = mat(0x4a2412), thatch = mat(0xc9a24a, { flatShading: true }), bark = mat(0x5a4030), leaf = mat(0x3c5a2e, { flatShading: true }), door = mat(0x2e160a);
@@ -700,6 +765,7 @@ const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
       this.animals = [];
       if (terrain.kind === 'castle') { this.buildPetals(); return; } // pétales de cerisier dans le vent du soir
       if (terrain.kind === 'banco') { this.buildPetals([0xe2b07a, 0xb8683a, 0xf3d9a0]); return; } // poussière de terre dans le vent
+      if (terrain.kind === 'palace') { this.buildPetals([0xf29a2a, 0xf2c94c, 0xe0559a]); return; } // pétales de soucis et de bougainvilliers
       if (terrain.kind === 'volcano') { this.buildPetals([0xff8a2a, 0x6d6478, 0x8d8590]); this.buildPterosaurs(); return; } // braises, cendres et ptérosaures
       if (terrain.kind === 'arena') { this.buildSkyRocks(); return; } // pas d'animaux dans le ciel : des rochers flottants
       const mat = (color) => new T.MeshStandardMaterial({ color, roughness: 0.85 });
@@ -907,6 +973,10 @@ const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
       if (k === 'volcano') { // herbe rase, terre et cendre
         for (let i = 0; i < 3000; i++) { g.fillStyle = col((rnd() - 0.5) * 0.18, 0.7); g.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 3, 1 + rnd() * 3); }
         for (let i = 0; i < 16; i++) { const x = rnd() * 512, y = rnd() * 512, r = 30 + rnd() * 50, a = g.createRadialGradient(x, y, 2, x, y, r); a.addColorStop(0, 'rgba(50,44,40,0.5)'); a.addColorStop(1, 'rgba(50,44,40,0)'); g.fillStyle = a; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      } else if (k === 'palace') { // dalles de grès clair, joints fins et quelques pétales
+        g.strokeStyle = 'rgba(120,90,50,0.22)'; g.lineWidth = 1.5;
+        for (let y = 0; y < 512; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); for (let x = (y / 32) % 2 ? 16 : 0; x < 512; x += 32) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } }
+        for (let i = 0; i < 70; i++) { g.fillStyle = ['#f29a2a', '#f2c94c', '#e0559a'][i % 3]; g.beginPath(); g.ellipse(rnd() * 512, rnd() * 512, 3, 1.6, rnd() * 3, 0, 7); g.fill(); }
       } else if (k === 'banco') { // terre rouge battue, craquelée, traces de pas
         for (let i = 0; i < 2600; i++) { g.fillStyle = col((rnd() - 0.5) * 0.14, 0.7); g.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 3, 1 + rnd() * 3); }
         g.strokeStyle = 'rgba(60,24,10,0.25)'; g.lineWidth = 1.2; for (let i = 0; i < 90; i++) { let x = rnd() * 512, y = rnd() * 512; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (rnd() - 0.5) * 34; y += (rnd() - 0.5) * 34; g.lineTo(x, y); } g.stroke(); }
@@ -958,6 +1028,9 @@ const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
       if (k === 'volcano') { // chaînes de volcans lointains, jungle sombre
         ridge('#6a3a34', 340, 120, 0.005, 0.7); ridge('#4a2c2c', 400, 80, 0.009, 2.1);
         for (let x = 0; x < 2048; x += 28) { const h = 40 + (x * 17 % 40), y = 450; g.fillStyle = '#26382a'; g.beginPath(); g.ellipse(x, y - h / 2, 34, h / 2, 0, 0, 7); g.fill(); }
+      } else if (k === 'palace') { // montagnes bleutées et ville aux dômes dorés au loin, comme dans la légende
+        ridge('#9fb3cf', 330, 150, 0.004, 0.9); ridge('#c9b48a', 430, 40, 0.007, 2.1);
+        for (let x = 20; x < 2048; x += 70 + (x * 7 % 40)) { const h = 30 + (x * 13 % 40), w = 26 + (x * 5 % 20), y = 440; g.fillStyle = '#e8dcc0'; g.fillRect(x - w / 2, y - h, w, h); g.fillStyle = '#d9a92a'; g.beginPath(); g.ellipse(x, y - h, w * 0.4, w * 0.45, 0, Math.PI, 0); g.fill(); g.fillRect(x - 1, y - h - w * 0.6, 2, w * 0.2); }
       } else if (k === 'banco') { // savane au soleil couchant, acacias lointains
         ridge('#c9713a', 400, 40, 0.004, 0.7); ridge('#a85a30', 440, 30, 0.008, 2.1);
         for (let x = 30; x < 2048; x += 150) { const y = 432 - Math.sin(x * 0.01) * 10, h = 40 + (x * 13 % 22); g.fillStyle = '#3a2418'; g.fillRect(x - 3, y - h, 6, h); g.beginPath(); g.ellipse(x, y - h, 50, 12, 0, 0, 7); g.fill(); }
@@ -1053,7 +1126,7 @@ const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
       for (let i = 0; i < points.length; i++) {
         // devant et derrière le plateau, le décor est reculé pour ne pas cacher les pièces (le sol est au ras du plateau)
         const x = points[i][0], z = points[i][1] * (Math.abs(points[i][1]) > 5 ? 1.35 : 1), jitter = (i % 3) * 0.16;
-        if (terrain.kind === 'arena' || terrain.kind === 'castle' || terrain.kind === 'banco' || terrain.kind === 'volcano') {
+        if (terrain.kind === 'arena' || terrain.kind === 'castle' || terrain.kind === 'banco' || terrain.kind === 'volcano' || terrain.kind === 'palace') {
           // rien sur la mer de nuages ; la cour du château est bâtie plus bas : les dalles et bornes sont posées plus bas
         } else if (terrain.kind === 'beach') {
           add(moundGeo, sand, x, -0.32, z, 1.7, 0.3, 1);
@@ -1112,6 +1185,7 @@ const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
       if (terrain.kind === 'castle') this.buildCastleCourt(add, mat, moundGeo);
       if (terrain.kind === 'banco') this.buildRoyalCourt(add, mat, moundGeo);
       if (terrain.kind === 'volcano') this.buildVolcanoClearing(add, mat, moundGeo);
+      if (terrain.kind === 'palace') this.buildPalaceCourt(add, mat, moundGeo);
       if (terrain.id === 'dojo') {
         const vermilion = mat(0x9e352c), darkWood = mat(0x38251f);
         const post = new T.BoxGeometry(0.2, 1.45, 0.2), crossbar = new T.BoxGeometry(3.1, 0.2, 0.3), lintel = new T.BoxGeometry(3.45, 0.22, 0.38);
@@ -3056,6 +3130,7 @@ const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
         else if (style === 'nova') { c.holder.visible = after < 0.05; } // le roi blanc disparaît dans l'explosion
         else if (style === 'boulder' || style === 'crystalcomet' || style === 'nilocomet') { root.scale.y = u.kingBase.scale.y * Math.max(0.2, 1 - after * 4); }
         else if (style === 'ancetres') { const L = u.kitMate.pull; if (L) c.holder.position.copy(L); c.holder.visible = after < 1.9; } // emporté vers le soleil couchant
+        else if (style === 'riz') { root.position.y = -Math.min(0.4, after * 0.8); c.holder.visible = after < 0.05; } // recouvert par la montagne de riz
         else if (style === 'meteores') { root.scale.y = u.kingBase.scale.y * Math.max(0.15, 1 - after * 4); }
         else if (style === 'couleelave') { root.position.y = -Math.min(0.7, after * 0.9); c.holder.visible = after < 0.9; } // englouti par la lave
         else if (style === 'lions') { root.rotation.z = Math.PI / 2 * smooth(after / 0.4); root.position.y = 0.05; const k = smooth((after - 0.9) / 0.5); root.scale.copy(u.kingBase.scale).multiplyScalar(Math.max(0.02, 1 - k)); c.holder.visible = after < 1.4; } // renversé, puis dévoré par la meute
@@ -7394,6 +7469,24 @@ const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
           for (const k of [-1, 1]) { const arm = new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 0.6, 6), gold); arm.position.set(k * 0.2, 1.0, 0.08); arm.rotation.z = -k * 0.5; arm.rotation.x = -0.8; f.add(arm); }
           f.userData.a = a; g.add(f); s.anc.push(f);
         }
+      } else if (style === 'riz') {
+        // La montagne de riz (Le Royaume de Sissa) : un grand bol d'or apparaît au-dessus du roi et verse du riz,
+        // un grain, puis deux, puis quatre… en doublant comme dans la légende, jusqu'à recouvrir le roi
+        u.camera.widePosition.set(Math.sin(yaw) * 13, 4.5, Math.cos(yaw) * 13); u.camera.wideTarget.set(P.x * 0.5, 2.2, P.z * 0.5);
+        if (this.weatherGroup) { s.weatherShown = this.weatherGroup.visible; this.weatherGroup.visible = false; }
+        s.skyMat = new T.MeshBasicMaterial({ color: 0xffc95a, transparent: true, opacity: 0, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false });
+        g.add(this.kitSky(s.skyMat));
+        s.bowl = new T.Group(); s.bowl.position.set(P.x, 5.2, P.z); g.add(s.bowl);
+        const goldM = std(0xe0b84a, { metalness: 0.7, roughness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.4 });
+        const bowl = new T.Mesh(new T.SphereGeometry(0.75, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), goldM); bowl.material.side = T.DoubleSide; s.bowl.add(bowl);
+        const rim = new T.Mesh(new T.TorusGeometry(0.75, 0.06, 8, 28), goldM); rim.rotation.x = Math.PI / 2; s.bowl.add(rim);
+        const heap = new T.Mesh(new T.SphereGeometry(0.68, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(0xfbf6e6, { roughness: 0.9 })); heap.scale.y = 0.4; s.bowl.add(heap);
+        // grains : un seul maillage instancié, le n-ième grain part au temps 0,8 + 0,22 × log2(n + 1)
+        const N = 420, grain = new T.SphereGeometry(0.035, 6, 4); grain.scale(1, 1, 2.2);
+        s.grains = new T.InstancedMesh(grain, std(0xfffaf0, { roughness: 0.7, emissive: 0x3a3428, emissiveIntensity: 0.3 }), N); s.grains.frustumCulled = false; g.add(s.grains);
+        s.grainData = []; for (let i = 0; i < N; i++) s.grainData.push({ t0: 0.8 + 0.22 * Math.log2(i + 1), a: Math.random() * Math.PI * 2, r: Math.random(), spin: Math.random() * 6 });
+        s.dummy = new T.Object3D();
+        s.mound = new T.Mesh(new T.ConeGeometry(1, 1, 28), std(0xf6f0dc, { roughness: 0.95, flatShading: true })); s.mound.position.set(P.x, 0, P.z); s.mound.visible = false; g.add(s.mound);
       } else if (style === 'meteores') {
         // le ciel s'embrase, une météorite tombe sur le roi, l'onde de choc couche les fougères
         u.camera.widePosition.set(Math.sin(yaw) * 15, 5, Math.cos(yaw) * 15); u.camera.wideTarget.set(0, 2.8, 0);
@@ -7607,6 +7700,26 @@ const BURN_TIME = 1.8; // durée de la combustion jusqu'aux cendres
           m.rotation.y = Math.atan2(P.x - m.position.x, P.z - m.position.z); m.visible = e > 1.1 && after < 1.9;
         }
         s.pull = after > 0 ? new T.Vector3(P.x - Math.sin(s.yaw) * after * after * 3.6, after * after * 2.4, P.z - Math.cos(s.yaw) * after * after * 3.6) : null;
+      } else if (style === 'riz') {
+        s.skyMat.opacity = 0.55 * smooth((e - 0.2) / 1) * (1 - smooth((after - 1.2) / 1));
+        s.bowl.visible = e > 0.3 && after < 1; s.bowl.scale.setScalar(Math.max(0.01, smooth((e - 0.3) / 0.5) * (1 - smooth(after / 0.8))));
+        s.bowl.rotation.z = smooth((e - 0.6) / 0.4) * 0.5 + Math.sin(t * 3) * 0.04;
+        // la montagne monte jusqu'à couvrir le roi au moment du mat
+        const H = 1.45 * smooth((e - 1.1) / (hit - 1.1)); s.mound.visible = H > 0.02;
+        s.mound.scale.set(H * 0.95 + 0.01, H + 0.01, H * 0.95 + 0.01); s.mound.position.y = H / 2;
+        const top = 5.0, d = s.dummy;
+        for (let i = 0; i < s.grainData.length; i++) {
+          const q = s.grainData[i], k = e - q.t0;
+          if (k < 0 || k > 1.1 || after > 1.6) { d.scale.setScalar(0); }
+          else {
+            const fall = Math.min(1, k / 0.9), y = top - (top - H) * fall * fall, spread = q.r * 0.25 + fall * q.r * 0.35;
+            d.position.set(P.x + 0.3 + Math.cos(q.a) * spread, Math.max(H * 0.6, y), P.z + Math.sin(q.a) * spread);
+            d.rotation.set(q.spin + t * 4, q.a, 0); d.scale.setScalar(k > 0.95 ? 0 : 1);
+          }
+          d.updateMatrix(); s.grains.setMatrixAt(i, d.matrix);
+        }
+        s.grains.instanceMatrix.needsUpdate = true;
+        if (after > 0 && !s.boom) { s.boom = true; this.sabreBurst(P, t, [0xfff3c4, 0xffd27a, 0xffffff], 26, 1.6, 1.2); this.shakeUntil = t + 0.4; this.shakeAmp = 0.08; }
       } else if (style === 'meteores') {
         s.skyMat.opacity = smooth((e - 0.2) / 1);
         const k = clamp((e - 0.7) / (hit - 0.7)), f = new T.Vector3(-Math.sin(s.yaw) * 13 + 6, 16, -Math.cos(s.yaw) * 13);

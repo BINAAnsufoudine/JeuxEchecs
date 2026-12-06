@@ -95,7 +95,7 @@
   let coachHintLevel = 0;
   let coachArrows = [];        // flèches du dernier coup commenté (partie coachée)
   let judging = false, judgeSeq = 0, judgeWorker = null;
-  const TERRAIN_NAMES = L({ volcano: 'Clairière du Volcan', banco: 'Cour royale de Zalimba', arena: 'Arène du Ciel', castle: 'Cour du château de Hakuro', forest: 'Forêt', desert: 'Désert', prairie: 'Prairie verte', grass: 'Jardin tropical', steppe: 'Plaine sèche', mud: 'Forêt humide', rock: 'Récif rocheux', water: 'Lagon tropical', beach: 'Plage tropicale', dojo: 'Jardin du dojo' }, { volcano: 'Volcano clearing', banco: 'Zalimba royal court', arena: 'Sky Arena', castle: 'Hakuro castle courtyard', forest: 'Forest', desert: 'Desert', prairie: 'Green meadow', grass: 'Tropical garden', steppe: 'Dry plain', mud: 'Rainforest', rock: 'Rocky reef', water: 'Tropical lagoon', beach: 'Tropical beach', dojo: 'Dojo garden' });
+  const TERRAIN_NAMES = L({ palais: 'Palais du roi', volcano: 'Clairière du Volcan', banco: 'Cour royale de Zalimba', arena: 'Arène du Ciel', castle: 'Cour du château de Hakuro', forest: 'Forêt', desert: 'Désert', prairie: 'Prairie verte', grass: 'Jardin tropical', steppe: 'Plaine sèche', mud: 'Forêt humide', rock: 'Récif rocheux', water: 'Lagon tropical', beach: 'Plage tropicale', dojo: 'Jardin du dojo' }, { palais: 'King’s palace', volcano: 'Volcano clearing', banco: 'Zalimba royal court', arena: 'Sky Arena', castle: 'Hakuro castle courtyard', forest: 'Forest', desert: 'Desert', prairie: 'Green meadow', grass: 'Tropical garden', steppe: 'Dry plain', mud: 'Rainforest', rock: 'Rocky reef', water: 'Tropical lagoon', beach: 'Tropical beach', dojo: 'Dojo garden' });
   const WEATHER_NAMES = L({ sun: 'Soleil', drizzle: 'Pluie fine', heavy: 'Grosse pluie', heavystorm: 'Grosse pluie orageuse', windstorm: 'Orage et grand vent', sunwind: 'Soleil et vent', snow: 'Neige fine', sunset: 'Coucher de soleil' },
     { sun: 'Sunny', drizzle: 'Light rain', heavy: 'Heavy rain', heavystorm: 'Heavy thunderstorm', windstorm: 'Windy thunderstorm', sunwind: 'Sunny and windy', snow: 'Light snow', sunset: 'Sunset' });
   // Le paysage et la météo suivent la collection nature et le grade dans tous les modes de jeu.
@@ -4862,6 +4862,7 @@
     dinos: [['Petit Pousse', 'Little Sprout'], ['Raptor', 'Raptor'], ['Ptéranodon', 'Pteranodon'], ['Tricératops', 'Triceratops'], ['Spinosaure', 'Spinosaurus'], ['Tyrannosaure', 'Tyrannosaurus'], ['Roi des Géants', 'King of Giants']],
     baobabs: [['Écuyer', 'Squire'], ['Guerrier', 'Warrior'], ['Griot', 'Griot'], ['Chef de lions', 'Lion chief'], ['Général', 'General'], ['Conseiller', 'Counselor'], ['Mansa', 'Mansa']],
     sabres: [['Ashigaru', 'Ashigaru'], ['Samouraï', 'Samurai'], ['Bretteur', 'Swordsman'], ['Cavalier', 'Horseman'], ['Capitaine', 'Captain'], ['Daimyō', 'Daimyo'], ['Shōgun', 'Shogun']],
+    sissa: [['Petit soldat', 'Little soldier'], ['Soldat', 'Soldier'], ['Cavalier', 'Horseman'], ['Conseiller', 'Counselor'], ['Gardien de la tour', 'Tower keeper'], ['Reine', 'Queen'], ['Ami du roi', 'Friend of the king']],
     auras: [['Novice', 'Novice'], ['Disciple', 'Disciple'], ['Combattant', 'Fighter'], ['Éveillé', 'Awakened'], ['Maître', 'Master'], ['Grand maître', 'Grand master'], ['Légende céleste', 'Celestial legend']],
   };
   const gradeTable = () => {
@@ -4986,6 +4987,9 @@
     modern: [
       ['Recrue', 'Recruit', '🪖'], ['Soldat', 'Soldier', '🎒'], ['Caporal', 'Corporal', '🎖️'], ['Sergent', 'Sergeant', '📡'], ['Pilote de drone', 'Drone pilot', '🛸'], ['Tankiste', 'Tank commander', '🛡️'], ['Pilote d’hélicoptère', 'Helicopter pilot', '🚁'], ['Pilote de chasse', 'Fighter pilot', '✈️'], ['Colonel', 'Colonel', '⭐'], ['Général', 'General', '👑'],
     ],
+    sissa: [
+      ['Grain de riz', 'Rice grain', '🍚'], ['Petit soldat', 'Little soldier', '🛡️'], ['Soldat du roi', 'King’s soldier', '⚔️'], ['Cavalier', 'Horseman', '🐎'], ['Conseiller', 'Counselor', '📜'], ['Gardien de la tour', 'Tower keeper', '🏰'], ['Reine', 'Queen', '👸'], ['Ami du roi', 'Friend of the king', '🤴'], ['Sage du palais', 'Palace sage', '🦉'], ['Maître Sissa', 'Master Sissa', '👑'],
+    ],
     dinos: [
       ['Œuf', 'Egg', '🥚'], ['Petit Pousse', 'Little Sprout', '🐣'], ['Raptor', 'Raptor', '🦖'], ['Ptéranodon', 'Pteranodon', '🪽'], ['Tricératops', 'Triceratops', '🦕'], ['Spinosaure', 'Spinosaurus', '🌿'], ['Gardien du volcan', 'Volcano guardian', '🌋'], ['Tyrannosaure', 'Tyrannosaurus', '🦖'], ['Reine des Fougères', 'Fern queen', '🌱'], ['Roi des Géants', 'King of Giants', '👑'],
     ],
@@ -5045,6 +5049,9 @@
     { id: 'baobabs', name: L('L’Empire des Baobabs', 'Empire of the Baobabs'), icon: '🌳', unlockGrade: NATURE_PREVIEW_ALL_UNLOCKED ? 1 : 9, items: [
       ['Cour de Zalimba', 'Zalimba court', '🏰'], ['Sagaie', 'Assegai', '🛡️'], ['Djembé', 'Djembe', '🥁'], ['Lion royal', 'Royal lion', '🦁'], ['Éléphant de guerre', 'War elephant', '🐘'], ['Masque sacré', 'Sacred mask', '🎭'], ['Grand baobab', 'Great baobab', '🌳'], ['Harmattan', 'Harmattan', '🌪️'], ['Royaume de Kôrodu', 'Kôrodu kingdom', '🌙'], ['Royaume de Zalimba', 'Zalimba kingdom', '☀️'],
     ].map(([fr, en, icon]) => ({ name: L(fr, en), icon })) },
+    { id: 'sissa', name: L('Le Royaume de Sissa', 'Sissa’s Kingdom'), icon: '👑', unlockGrade: 1, items: [
+      ['Palais du roi', 'King’s palace', '🕌'], ['Grain de riz', 'Rice grain', '🍚'], ['Petit soldat', 'Little soldier', '🛡️'], ['Cavalier', 'Horseman', '🐎'], ['Conseiller', 'Counselor', '📜'], ['Tour sur roues', 'Tower on wheels', '🏰'], ['Reine', 'Queen', '👸'], ['Roi', 'King', '🤴'], ['Échiquier magique', 'Magic chessboard', '♟️'], ['Montagne de riz', 'Mountain of rice', '🌾'],
+    ].map(([fr, en, icon]) => ({ name: L(fr, en), icon })) },
     { id: 'dinos', name: L('L’Âge des Géants', 'Age of Giants'), icon: '🦖', unlockGrade: NATURE_PREVIEW_ALL_UNLOCKED ? 1 : 9, items: [
       ['Clairière du Volcan', 'Volcano clearing', '🌋'], ['Œuf', 'Egg', '🥚'], ['Fougère géante', 'Giant fern', '🌿'], ['Raptor', 'Raptor', '🦖'], ['Ptéranodon', 'Pteranodon', '🪽'], ['Tricératops', 'Triceratops', '🦕'], ['Spinosaure', 'Spinosaurus', '🌱'], ['Météorite', 'Meteorite', '☄️'], ['Volcan Noir', 'Black Volcano', '🔥'], ['Vallée des Fougères', 'Fern Valley', '🍃'],
     ].map(([fr, en, icon]) => ({ name: L(fr, en), icon })) },
@@ -5061,15 +5068,17 @@
   // Progression visuelle : du déplacement le plus sobre aux animations de combat les plus spectaculaires.
   // Le monde Ninjas reste sélectionné par défaut, même s’il arrive en dernier dans ce parcours.
   const NATURE_COLLECTION_ORDER = ['wood', 'kingdom', 'plants', 'land', 'birds', 'ocean', 'ancient', 'modern', 'auras', 'sabres', 'baobabs', 'dinos', 'ninjas'];
-  NATURE_COLLECTIONS.sort((a, b) => NATURE_COLLECTION_ORDER.indexOf(a.id) - NATURE_COLLECTION_ORDER.indexOf(b.id));
+  // le Royaume de Sissa (thème de l'histoire du mode enfant) passe en tête, hors du parcours des saisons et des titres
+  const TAB_ORDER = ['sissa', ...NATURE_COLLECTION_ORDER];
+  NATURE_COLLECTIONS.sort((a, b) => TAB_ORDER.indexOf(a.id) - TAB_ORDER.indexOf(b.id));
   // Saison mensuelle : chaque mois, un thème est à l'honneur (récompenses ×1,5 quand on joue avec lui)
   const SEASON_BONUS = 1.5;
   const seasonTheme = (d = new Date()) => NATURE_COLLECTION_ORDER[(d.getFullYear() * 12 + d.getMonth()) % NATURE_COLLECTION_ORDER.length];
   const seasonMonth = (d = new Date()) => d.toLocaleDateString(LOCALE, { month: 'long' });
-  const BUILT_NATURE_COLLECTION_IDS = new Set(['plants', 'land', 'birds', 'ocean', 'ninjas', 'ancient', 'modern', 'auras', 'sabres', 'baobabs', 'dinos', 'kingdom', 'wood']);
+  const BUILT_NATURE_COLLECTION_IDS = new Set(['plants', 'land', 'birds', 'ocean', 'ninjas', 'ancient', 'modern', 'auras', 'sabres', 'baobabs', 'dinos', 'kingdom', 'wood', 'sissa']);
   const AVAILABLE_NATURE_COLLECTIONS = NATURE_COLLECTIONS.filter((item) => BUILT_NATURE_COLLECTION_IDS.has(item.id));
   // Mode enfant : seulement les 6 premiers thèmes, d'« Échecs en bois » à « Océan Indien »
-  const KID_THEMES = new Set(NATURE_COLLECTION_ORDER.slice(0, NATURE_COLLECTION_ORDER.indexOf('ocean') + 1));
+  const KID_THEMES = new Set(['sissa', ...NATURE_COLLECTION_ORDER.slice(0, NATURE_COLLECTION_ORDER.indexOf('ocean') + 1)]);
   const themeAllowed = (id) => !settings.kidMode || KID_THEMES.has(id);
   if (!store.get('natureNinjaDefaultMigrated', false)) {
     const previousCollection = store.get('natureCollection', null);
@@ -5095,6 +5104,7 @@
     sabres: Array(10).fill('castle'),
     baobabs: Array(10).fill('banco'),
     dinos: Array(10).fill('volcano'),
+    sissa: Array(10).fill('palais'),
   };
   const NATURE_WEATHER_PATH = ['sun', 'sunwind', 'cloudy', 'sun', 'drizzle', 'sunwind', 'cloudy', 'sunset', 'sunwind', 'sun'];
   function natureTerrainForGrade() {
@@ -5103,6 +5113,7 @@
     return path[Math.max(0, Math.min(path.length - 1, rank - 1))];
   }
   function natureWeatherForGrade() {
+    if (activeNatureCollection === 'sissa') return 'sun'; // le palais de Sissa est toujours au soleil
     if (['sabres', 'baobabs', 'dinos'].includes(activeNatureCollection)) return 'sunset'; // ces arènes sont toujours au couchant
     const rank = adventureGrade(levelOf(walletState().xp).level);
     return NATURE_WEATHER_PATH[Math.max(0, Math.min(NATURE_WEATHER_PATH.length - 1, rank - 1))];
@@ -5115,6 +5126,7 @@
     if (activeNatureCollection === 'ninjas') return { key: 'wheat', icon: '🪙', name: L('Pièces d’or', 'Gold coins'), unit: L('pièces d’or', 'gold coins') };
     if (activeNatureCollection === 'ancient') return { key: 'wheat', icon: '🏺', name: L('Sesterces', 'Sesterces'), unit: L('sesterces', 'sesterces') };
     if (activeNatureCollection === 'modern') return { key: 'wheat', icon: '🎖️', name: L('Médailles', 'Medals'), unit: L('médailles', 'medals') };
+    if (activeNatureCollection === 'sissa') return { key: 'wheat', icon: '🍚', name: L('Grains de riz', 'Rice grains'), unit: L('grains de riz', 'rice grains') };
     if (activeNatureCollection === 'dinos') return { key: 'wheat', icon: '🦴', name: L('Fossiles', 'Fossils'), unit: L('fossiles', 'fossils') };
     if (activeNatureCollection === 'baobabs') return { key: 'wheat', icon: '🐚', name: L('Cauris', 'Cowries'), unit: L('cauris', 'cowries') };
     if (activeNatureCollection === 'sabres') return { key: 'wheat', icon: '🪙', name: L('Koku de riz', 'Koku of rice'), unit: L('koku de riz', 'koku of rice') };
@@ -5252,6 +5264,7 @@
     ocean: [['ocean-1', L('Explorateur du rivage', 'Shore explorer')], ['ocean-2', L('Gardien du récif', 'Reef guardian')], ['ocean-3', L('Protecteur du lagon', 'Lagoon protector')], ['ocean-4', L('Maître des mers', 'Master of the seas')], ['ocean-5', L('Gardien de la baleine', 'Whale guardian')]],
     ancient: [['ancient-1', L('Légionnaire', 'Legionary')], ['ancient-2', L('Centurion', 'Centurion')], ['ancient-3', L('Maître des machines', 'Siege master')], ['ancient-4', L('Général', 'General')], ['ancient-5', L('Empereur', 'Emperor')]],
     modern: [['modern-1', L('Soldat', 'Soldier')], ['modern-2', L('Sergent', 'Sergeant')], ['modern-3', L('Tankiste', 'Tank commander')], ['modern-4', L('Pilote de chasse', 'Fighter pilot')], ['modern-5', L('Général', 'General')]],
+    sissa: [['sissa-1', L('Petit soldat', 'Little soldier')], ['sissa-2', L('Cavalier du roi', 'King’s horseman')], ['sissa-3', L('Conseiller', 'Counselor')], ['sissa-4', L('Gardien de la tour', 'Tower keeper')], ['sissa-5', L('Maître Sissa', 'Master Sissa')]],
     dinos: [['dinos-1', L('Raptor', 'Raptor')], ['dinos-2', L('Tricératops', 'Triceratops')], ['dinos-3', L('Spinosaure', 'Spinosaurus')], ['dinos-4', L('Tyrannosaure', 'Tyrannosaurus')], ['dinos-5', L('Roi des Géants', 'King of Giants')]],
     baobabs: [['baobabs-1', L('Guerrier', 'Warrior')], ['baobabs-2', L('Griot', 'Griot')], ['baobabs-3', L('Chef de lions', 'Lion chief')], ['baobabs-4', L('Reine-mère', 'Queen mother')], ['baobabs-5', L('Mansa', 'Mansa')]],
     sabres: [['sabres-1', L('Samouraï', 'Samurai')], ['sabres-2', L('Bretteur', 'Swordsman')], ['sabres-3', L('Capitaine', 'Captain')], ['sabres-4', L('Daimyō', 'Daimyo')], ['sabres-5', L('Shōgun', 'Shogun')]],
@@ -5271,6 +5284,7 @@
     auras: ['🥋', '☁️', '🔥', '💫', '🌌'],
     sabres: ['🗡️', '⚔️', '🛡️', '🌙', '🏯'],
     baobabs: ['🛡️', '🥁', '🦁', '👑', '☀️'],
+    sissa: ['🛡️', '🐎', '📜', '🏰', '👑'],
     dinos: ['🥚', '🦖', '🦕', '🌋', '👑'],
     kingdom: ['🐥', '🐒', '🦒', '🐘', '🦁'],
     wood: ['♟️', '♙', '♝', '♜', '👑'],
@@ -5357,7 +5371,7 @@
     $('home-rewards').innerHTML = `<span class="lvl-badge">${gradeInfo.icon} ${grade}/10</span><span class="xp-bar" title="${L('Progression du grade', 'Rank progress')}"><i style="width:${gradePct}%"></i></span><span>${natureCurrencyAmount(balance.currency, balance.amount, true)}</span><span>🎯 ${done}/3</span>`;
     // en mode enfant, un thème hors des 6 premiers est remplacé par Échecs en bois (le choix enregistré reste pour plus tard)
     activeNatureCollection = store.get('natureCollection', activeNatureCollection);
-    if (!themeAllowed(activeNatureCollection)) activeNatureCollection = 'wood';
+    if (!themeAllowed(activeNatureCollection)) activeNatureCollection = 'sissa';
     const activeCollection = NATURE_COLLECTIONS.find((item) => item.id === activeNatureCollection) || NATURE_COLLECTIONS[0];
     if (grade < activeCollection.unlockGrade) activeNatureCollection = 'plants';
     const collection = NATURE_COLLECTIONS.find((item) => item.id === activeNatureCollection) || NATURE_COLLECTIONS[0];
@@ -5383,6 +5397,7 @@
       ocean: [L('Ton lagon s’éveille', 'Your lagoon awakens'), L('Prêt à plonger dans l’océan Indien ?', 'Ready to dive into the Indian Ocean?')],
       ancient: [L('Ta légion se rassemble', 'Your legion gathers'), L('Prêt à conquérir l’Antiquité ?', 'Ready to conquer the ancient world?')],
       modern: [L('Ton bataillon se prépare', 'Your battalion gets ready'), L('Prêt pour la mission ?', 'Ready for the mission?')],
+      sissa: [L('Le roi t’attend au palais', 'The king awaits you at the palace'), L('Prêt à jouer au jeu inventé par Sissa ?', 'Ready to play the game Sissa invented?')],
       dinos: [L('La terre tremble', 'The ground is shaking'), L('Prêt à régner sur les Géants ?', 'Ready to rule the Giants?')],
       baobabs: [L('Les tambours t’appellent', 'The drums are calling you'), L('Prêt à régner sur les Baobabs ?', 'Ready to rule the Baobabs?')],
       sabres: [L('Ton clan se rassemble', 'Your clan gathers'), L('Prêt à défendre Hakuro ?', 'Ready to defend Hakuro?')],

@@ -430,6 +430,55 @@
       for (let i = 0; i < 10; i++) { const a = i * 2.4, r = 7.6 + (i % 3) * 1.6; const m = add(new T.DodecahedronGeometry(0.5 + (i % 3) * 0.25, 0), i % 2 ? rock : rockLight, Math.cos(a) * r, -0.2, Math.sin(a) * r, 1, 0.7, 1); m.rotation.y = i; }
     }
 
+    // Palais du roi (thème Le Royaume de Sissa) : palais blanc à dômes dorés et minarets, toujours à l'arrière-plan,
+    // kiosques à coupole, palmiers et buissons fleuris dans la cour
+    buildPalaceCourt(add, mat, moundGeo) {
+      const T = this.THREE, white = mat(0xf3ead8), cream = mat(0xe3d2ac), gold = mat(0xe0b84a, { metalness: 0.55, roughness: 0.35 }), arch = mat(0x5a3a2a), red = mat(0xb8322a), blue = mat(0x2c3a7a);
+      const box = new T.BoxGeometry(1, 1, 1), pillar = new T.CylinderGeometry(0.12, 0.14, 1, 10);
+      // dôme en bulbe : profil tourné autour de l'axe
+      const onion = (() => { const pts = []; for (let i = 0; i <= 14; i++) { const k = i / 14, r = Math.sin(Math.min(1, k * 1.25) * Math.PI) * (1 - k * 0.55) + (k > 0.85 ? 0 : 0.02); pts.push(new T.Vector2(Math.max(0.001, r * 0.5), k * 1.15)); } return new T.LatheGeometry(pts, 20); })();
+      const spire = new T.ConeGeometry(0.06, 0.5, 8);
+      const pivot = new T.Group(), palace = new T.Group(); pivot.add(palace); palace.position.set(0, -0.4, -9.4); palace.scale.setScalar(0.78); this.terrainGroup.add(pivot);
+      const part = (...o) => { const m = add(...o); palace.add(m); return m; };
+      // terrasse, corps du palais et galerie d'arcades
+      part(box, cream, 0, 0.3, 0, 15, 0.6, 3.4);
+      part(box, white, 0, 1.9, 0, 11, 2.6, 2.4);
+      for (let i = 0; i < 9; i++) { const x = -4.4 + i * 1.1; part(box, arch, x, 1.5, 1.21, 0.62, 1.3, 0.04, false); part(new T.CylinderGeometry(0.31, 0.31, 0.04, 14, 1, false, 0, Math.PI), arch, x, 2.15, 1.21, 1, 1, 1, false).rotation.set(Math.PI / 2, 0, Math.PI / 2); }
+      part(box, gold, 0, 3.24, 0, 11.2, 0.1, 2.6);
+      // grand dôme central sur son tambour, deux dômes moyens
+      part(new T.CylinderGeometry(1.25, 1.35, 1, 18), white, 0, 3.7, 0);
+      part(onion, gold, 0, 4.15, 0, 3, 2.4, 3); part(spire, gold, 0, 7.05, 0); part(new T.SphereGeometry(0.12, 10, 8), red, 0, 6.8, 0);
+      for (const x of [-3.6, 3.6]) { part(new T.CylinderGeometry(0.7, 0.75, 0.7, 16), white, x, 3.6, 0); part(onion, gold, x, 3.9, 0, 1.6, 1.4, 1.6); part(spire, gold, x, 5.55, 0, 0.8, 0.8, 0.8); }
+      // quatre minarets et leurs petits dômes, avec un étendard
+      for (const [x, z] of [[-6.6, 1.2], [6.6, 1.2], [-6.6, -1.2], [6.6, -1.2]]) {
+        part(new T.CylinderGeometry(0.35, 0.45, 5.4, 12), white, x, 2.7, z);
+        for (const y of [2.2, 4]) part(new T.CylinderGeometry(0.52, 0.52, 0.14, 12), gold, x, y, z);
+        part(onion, gold, x, 5.4, z, 0.95, 0.95, 0.95); part(spire, gold, x, 6.5, z, 0.6, 0.6, 0.6);
+      }
+      for (const [x, c] of [[-6.6, red], [6.6, blue]]) { part(new T.CylinderGeometry(0.025, 0.025, 1.3, 5), arch, x, 7.1, 1.2); part(box, c, x + 0.32, 7.5, 1.2, 0.6, 0.36, 0.03); }
+      // grande porte
+      part(box, gold, 0, 1.45, 1.23, 1.5, 2.3, 0.05, false); part(box, arch, 0, 1.3, 1.26, 1.15, 1.9, 0.04, false);
+      this.castleKeep = pivot;
+      // kiosques à coupole (chhatris) aux coins de la cour
+      for (const [x, z] of [[-8.6, -6.4], [8.6, -6.4], [-9, 5.6], [9, 5.6]]) {
+        add(box, cream, x, -0.35, z, 2, 0.3, 2);
+        for (const [dx, dz] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) add(pillar, white, x + dx, 0.45, z + dz, 1, 1.3, 1);
+        add(box, gold, x, 1.15, z, 1.9, 0.12, 1.9); add(onion, white, x, 1.2, z, 1.5, 1.1, 1.5); add(spire, gold, x, 2.6, z, 0.7, 0.7, 0.7);
+      }
+      // palmiers et buissons fleuris (bougainvilliers roses, soucis orangés)
+      const trunk = mat(0x8a6a45), frondM = mat(0x2f8f4a, { flatShading: true }), frond = new T.ConeGeometry(0.16, 1.5, 4), stem = new T.CylinderGeometry(0.1, 0.18, 2.6, 7);
+      for (const [x, z, lean] of [[-11, -2.5, 0.1], [11.2, -2, -0.12], [-11.6, 2.6, -0.08], [11.4, 2.2, 0.1], [-6.6, -8.6, 0.06], [6.8, -8.4, -0.06]]) {
+        const g = new T.Group(); g.position.set(x, -0.5, z); g.rotation.z = lean; this.terrainGroup.add(g);
+        const t = new T.Mesh(stem, trunk); t.position.y = 1.3; t.castShadow = true; g.add(t);
+        for (let k = 0; k < 7; k++) { const arm = new T.Group(); arm.position.y = 2.6; arm.rotation.y = k / 7 * Math.PI * 2; const f = new T.Mesh(frond, frondM); f.position.x = 0.65; f.rotation.z = -Math.PI / 2 - 0.5; f.scale.z = 0.3; f.castShadow = true; arm.add(f); g.add(arm); }
+      }
+      const leaves = mat(0x3c6a34, { flatShading: true }), pink = mat(0xe0559a, { flatShading: true }), orange = mat(0xf29a2a, { flatShading: true });
+      for (const [x, z, s, i] of [[-7.2, -2.4, 1, 0], [7.3, -2.2, 1.1, 1], [-7.4, 2.4, 0.9, 1], [7.2, 2.6, 1, 0], [-3.8, -7, 0.9, 0], [3.8, -7.2, 0.9, 1], [-3.6, 7.2, 0.8, 1], [3.8, 7, 0.85, 0]]) {
+        add(moundGeo, leaves, x, -0.2, z, 1.4 * s, 0.9 * s, 1.2 * s);
+        for (let k = 0; k < 6; k++) { const a = k * 1.05; add(moundGeo, i ? pink : orange, x + Math.cos(a) * 0.45 * s, 0.05 + (k % 2) * 0.12, z + Math.sin(a) * 0.4 * s, 0.32 * s, 0.26 * s, 0.32 * s, false); }
+      }
+    }
+
     // Cour royale de Zalimba : palais en banco hérissé de poutres (toujours à l'arrière-plan), cases rondes, baobabs
     buildRoyalCourt(add, mat, moundGeo) {
       const T = this.THREE, banco = mat(0xb8683a), bancoDark = mat(0xa35a30), beam = mat(0x4a2412), thatch = mat(0xc9a24a, { flatShading: true }), bark = mat(0x5a4030), leaf = mat(0x3c5a2e, { flatShading: true }), door = mat(0x2e160a);
@@ -547,6 +596,7 @@
       this.animals = [];
       if (terrain.kind === 'castle') { this.buildPetals(); return; } // pétales de cerisier dans le vent du soir
       if (terrain.kind === 'banco') { this.buildPetals([0xe2b07a, 0xb8683a, 0xf3d9a0]); return; } // poussière de terre dans le vent
+      if (terrain.kind === 'palace') { this.buildPetals([0xf29a2a, 0xf2c94c, 0xe0559a]); return; } // pétales de soucis et de bougainvilliers
       if (terrain.kind === 'volcano') { this.buildPetals([0xff8a2a, 0x6d6478, 0x8d8590]); this.buildPterosaurs(); return; } // braises, cendres et ptérosaures
       if (terrain.kind === 'arena') { this.buildSkyRocks(); return; } // pas d'animaux dans le ciel : des rochers flottants
       const mat = (color) => new T.MeshStandardMaterial({ color, roughness: 0.85 });
@@ -754,6 +804,10 @@
       if (k === 'volcano') { // herbe rase, terre et cendre
         for (let i = 0; i < 3000; i++) { g.fillStyle = col((rnd() - 0.5) * 0.18, 0.7); g.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 3, 1 + rnd() * 3); }
         for (let i = 0; i < 16; i++) { const x = rnd() * 512, y = rnd() * 512, r = 30 + rnd() * 50, a = g.createRadialGradient(x, y, 2, x, y, r); a.addColorStop(0, 'rgba(50,44,40,0.5)'); a.addColorStop(1, 'rgba(50,44,40,0)'); g.fillStyle = a; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      } else if (k === 'palace') { // dalles de grès clair, joints fins et quelques pétales
+        g.strokeStyle = 'rgba(120,90,50,0.22)'; g.lineWidth = 1.5;
+        for (let y = 0; y < 512; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); for (let x = (y / 32) % 2 ? 16 : 0; x < 512; x += 32) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } }
+        for (let i = 0; i < 70; i++) { g.fillStyle = ['#f29a2a', '#f2c94c', '#e0559a'][i % 3]; g.beginPath(); g.ellipse(rnd() * 512, rnd() * 512, 3, 1.6, rnd() * 3, 0, 7); g.fill(); }
       } else if (k === 'banco') { // terre rouge battue, craquelée, traces de pas
         for (let i = 0; i < 2600; i++) { g.fillStyle = col((rnd() - 0.5) * 0.14, 0.7); g.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 3, 1 + rnd() * 3); }
         g.strokeStyle = 'rgba(60,24,10,0.25)'; g.lineWidth = 1.2; for (let i = 0; i < 90; i++) { let x = rnd() * 512, y = rnd() * 512; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (rnd() - 0.5) * 34; y += (rnd() - 0.5) * 34; g.lineTo(x, y); } g.stroke(); }
@@ -805,6 +859,9 @@
       if (k === 'volcano') { // chaînes de volcans lointains, jungle sombre
         ridge('#6a3a34', 340, 120, 0.005, 0.7); ridge('#4a2c2c', 400, 80, 0.009, 2.1);
         for (let x = 0; x < 2048; x += 28) { const h = 40 + (x * 17 % 40), y = 450; g.fillStyle = '#26382a'; g.beginPath(); g.ellipse(x, y - h / 2, 34, h / 2, 0, 0, 7); g.fill(); }
+      } else if (k === 'palace') { // montagnes bleutées et ville aux dômes dorés au loin, comme dans la légende
+        ridge('#9fb3cf', 330, 150, 0.004, 0.9); ridge('#c9b48a', 430, 40, 0.007, 2.1);
+        for (let x = 20; x < 2048; x += 70 + (x * 7 % 40)) { const h = 30 + (x * 13 % 40), w = 26 + (x * 5 % 20), y = 440; g.fillStyle = '#e8dcc0'; g.fillRect(x - w / 2, y - h, w, h); g.fillStyle = '#d9a92a'; g.beginPath(); g.ellipse(x, y - h, w * 0.4, w * 0.45, 0, Math.PI, 0); g.fill(); g.fillRect(x - 1, y - h - w * 0.6, 2, w * 0.2); }
       } else if (k === 'banco') { // savane au soleil couchant, acacias lointains
         ridge('#c9713a', 400, 40, 0.004, 0.7); ridge('#a85a30', 440, 30, 0.008, 2.1);
         for (let x = 30; x < 2048; x += 150) { const y = 432 - Math.sin(x * 0.01) * 10, h = 40 + (x * 13 % 22); g.fillStyle = '#3a2418'; g.fillRect(x - 3, y - h, 6, h); g.beginPath(); g.ellipse(x, y - h, 50, 12, 0, 0, 7); g.fill(); }
@@ -900,7 +957,7 @@
       for (let i = 0; i < points.length; i++) {
         // devant et derrière le plateau, le décor est reculé pour ne pas cacher les pièces (le sol est au ras du plateau)
         const x = points[i][0], z = points[i][1] * (Math.abs(points[i][1]) > 5 ? 1.35 : 1), jitter = (i % 3) * 0.16;
-        if (terrain.kind === 'arena' || terrain.kind === 'castle' || terrain.kind === 'banco' || terrain.kind === 'volcano') {
+        if (terrain.kind === 'arena' || terrain.kind === 'castle' || terrain.kind === 'banco' || terrain.kind === 'volcano' || terrain.kind === 'palace') {
           // rien sur la mer de nuages ; la cour du château est bâtie plus bas : les dalles et bornes sont posées plus bas
         } else if (terrain.kind === 'beach') {
           add(moundGeo, sand, x, -0.32, z, 1.7, 0.3, 1);
@@ -959,6 +1016,7 @@
       if (terrain.kind === 'castle') this.buildCastleCourt(add, mat, moundGeo);
       if (terrain.kind === 'banco') this.buildRoyalCourt(add, mat, moundGeo);
       if (terrain.kind === 'volcano') this.buildVolcanoClearing(add, mat, moundGeo);
+      if (terrain.kind === 'palace') this.buildPalaceCourt(add, mat, moundGeo);
       if (terrain.id === 'dojo') {
         const vermilion = mat(0x9e352c), darkWood = mat(0x38251f);
         const post = new T.BoxGeometry(0.2, 1.45, 0.2), crossbar = new T.BoxGeometry(3.1, 0.2, 0.3), lintel = new T.BoxGeometry(3.45, 0.22, 0.38);
