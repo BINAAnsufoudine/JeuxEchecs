@@ -6235,7 +6235,7 @@
     kidhub: 'Choisis ce que tu veux faire : apprendre les pièces avec Maître Sissa, jouer contre l’ordinateur, ou jouer avec un copain.',
     kids: 'Apprends les pièces une par une avec Maître Sissa : écoute son histoire, puis attrape les étoiles. Chaque étape réussie ouvre la suivante.',
     tutorial: 'Découvre les échecs à ton rythme : choisis librement un chapitre, apprends le vocabulaire et entraîne-toi sur l’échiquier. Chaque chapitre peut être repris quand tu veux.',
-    lesson: 'Découvre une notion un peu au-dessus de ton niveau actuel. Les leçons déjà terminées ne sont pas reproposées ; un exercice adapté à ton niveau suit l’explication.',
+    lesson: 'Découvre une notion un peu au-dessus de ton niveau actuel. Les nouvelles notions passent en premier, puis les leçons terminées reviennent en révision ; un exercice adapté à ton niveau suit l’explication.',
     daily: 'Trois problèmes par jour. Ceux que tu ne trouves pas du premier coup te sont reproposés dans la journée. Réussis les trois pour prolonger ta série.',
     mates: 'Choisis le mat que tu veux apprendre : Maître Sissa te le montre, puis tu le trouves toi-même.',
     endgames: 'Apprends la méthode, puis joue la position contre l\'ordinateur au plus haut niveau.',
@@ -6245,7 +6245,7 @@
     kidhub: 'Choose what you want to do: learn the pieces with Master Sissa, play against the computer, or play with a friend.',
     kids: 'Learn the pieces one by one with Master Sissa: listen to his story, then catch the stars. Each stage you finish opens the next one.',
     tutorial: 'Discover chess at your own pace: choose any chapter, learn the vocabulary, and practise on the board. You can revisit each chapter whenever you like.',
-    lesson: 'Discover a concept just above your current level. Completed lessons will not be repeated; an exercise adapted to your level follows the explanation.',
+    lesson: 'Discover a concept just above your current level. New concepts come first, then completed lessons come back for review; an exercise adapted to your level follows the explanation.',
     daily: 'Three puzzles a day. The ones you miss at the first try come back later the same day. Solve all three to extend your streak.',
     mates: 'Choose the mate you want to learn: Master Sissa shows it to you, then you find it yourself.',
     endgames: 'Learn the method, then play the position against the computer at its highest level.',
@@ -6284,7 +6284,8 @@
   function dailyLessonOfDay() {
     const now = new Date(), date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const completed = store.get('lessonsDone', {});
-    const available = LESSONS.filter((lesson) => !completed[lesson.theme]);
+    // une fois toutes les notions terminées, la leçon du jour devient une révision : on les repropose à tour de rôle
+    const fresh = LESSONS.filter((lesson) => !completed[lesson.theme]), available = fresh.length ? fresh : LESSONS;
     if (!available.length) return null;
     const open = store.get('openLesson', null);
     const openTheme = open && /^lesson:/.test(open.key || '') ? open.key.slice('lesson:'.length) : null;
@@ -6328,8 +6329,9 @@
       const lesson = dailyLessonOfDay();
       const completed = LESSONS.filter((entry) => store.get('lessonsDone', {})[entry.theme]).length;
       const open = store.get('openLesson', null), inProgress = lesson && open && open.key === `lesson:${lesson.theme}`;
+      const review = lesson && store.get('lessonsDone', {})[lesson.theme];
       html += lesson
-        ? `<div class="replay-items"><button type="button" class="btn replay-item" data-train="lesson-day"><strong>📘 ${escHtml(lesson.title)}</strong><span>${escHtml(PZ[lesson.theme].name)} · ${inProgress ? L(`À reprendre · étape ${open.idx + 1}/${open.total}`, `Resume · step ${open.idx + 1}/${open.total}`) : L('Nouvelle notion', 'New concept')} · ${L(`Notions terminées : ${completed}/${LESSONS.length}`, `Completed concepts: ${completed}/${LESSONS.length}`)}</span></button></div>`
+        ? `<div class="replay-items"><button type="button" class="btn replay-item" data-train="lesson-day"><strong>📘 ${escHtml(lesson.title)}</strong><span>${escHtml(PZ[lesson.theme].name)} · ${inProgress ? L(`À reprendre · étape ${open.idx + 1}/${open.total}`, `Resume · step ${open.idx + 1}/${open.total}`) : review ? L('Révision', 'Review') : L('Nouvelle notion', 'New concept')} · ${L(`Notions terminées : ${completed}/${LESSONS.length}`, `Completed concepts: ${completed}/${LESSONS.length}`)}</span></button></div>`
         : `<p class="level-help">${L('Tu as terminé toutes les notions disponibles. Elles restent dans ton programme personnalisé pour les révisions.', 'You have completed every available concept. They remain in your personalized plan for review.')}</p>`;
     }
     if (section === 'daily') {
