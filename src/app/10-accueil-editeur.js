@@ -100,6 +100,7 @@
             <button type="button" class="btn" data-ed-act="start">${L('Position de départ', 'Starting position')}</button>
             <button type="button" class="btn" data-ed-act="clear">${L('Vider', 'Clear')}</button>
             <button type="button" class="btn" data-ed-act="flip">${L('Retourner', 'Flip')}</button>
+            <button type="button" class="btn ed-image-btn" data-ed-act="image">📷 ${L('Depuis une image', 'From an image')}</button>
           </div>
           <label class="field-label">${L('Trait aux', 'To move')}</label>
           ${seg('turn', [['w', L('Blancs', 'White')], ['b', L('Noirs', 'Black')]], ed.turn)}

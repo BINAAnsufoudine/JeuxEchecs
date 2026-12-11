@@ -945,6 +945,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .ed-board .pc { font-size: clamp(26px, 8vw, 50px); pointer-events: none; }
 .ed-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .ed-actions .btn { flex: 1; min-width: 0; }
+.ed-actions .ed-image-btn { flex-basis: 100%; }
+.pi-crop { display: grid; gap: 8px; }
+.pi-canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 8px; touch-action: none; cursor: crosshair; }
 .ed-seg { display: flex; background: var(--surface); border-radius: var(--radius); padding: 4px; gap: 4px; }
 .ed-seg button { flex: 1; border: 0; background: none; padding: 10px 6px; border-radius: 10px; font-weight: 600; color: var(--muted); }
 .ed-seg button.on { background: var(--surface-2); color: var(--text); }
