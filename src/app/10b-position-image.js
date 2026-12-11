@@ -160,7 +160,7 @@
     for (const tp of piBuildTemplates()) {
       // le haut de la pièce compte plus : tête ronde (pion, fou), créneaux (tour), croix (roi), couronne (dame)
       let prof = 0; for (let i = 0; i < 12; i++) prof += Math.abs(sh.prof[i] - tp.prof[i]) * PI_PROF_W[i];
-      const v = 0.6 * piIou(sh.mask, tp.mask) + 0.6 * piIou(sh.box, tp.box) - 1.5 * prof - 0.6 * Math.abs(rel - tp.rel) - 0.8 * Math.abs(sh.sym - tp.sym) - 0.15 * Math.max(0, sh.spiky - tp.spiky); // des pointes vues comptent, leur absence (image floue) non
+      const v = 0.6 * piIou(sh.mask, tp.mask) + 0.6 * piIou(sh.box, tp.box) - 1.5 * prof - (rel == null ? 0 : 0.6 * Math.abs(rel - tp.rel)) - 0.8 * Math.abs(sh.sym - tp.sym) - 0.15 * Math.max(0, sh.spiky - tp.spiky); // des pointes vues comptent, leur absence (image floue) non
       out[tp.t] = Math.max(out[tp.t], v);
     }
     return out;
@@ -171,21 +171,40 @@
     const S = PI_CELL * 8, cells = [];
     for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
       const px = (x, y) => { const o = ((r * PI_CELL + y) * S + f * PI_CELL + x) * 3; return [rgb[o], rgb[o + 1], rgb[o + 2]]; };
-      // couleur du fond : médiane d'un anneau près du bord de la case
-      const ring = [];
-      for (let i = 4; i < PI_CELL - 4; i += 2) for (const [x, y] of [[i, 4], [i, PI_CELL - 5], [4, i], [PI_CELL - 5, i]]) ring.push(px(x, y));
-      const med = [0, 1, 2].map((c) => ring.map((v) => v[c]).sort((a, b) => a - b)[ring.length >> 1]);
-      const fg = new Uint8Array(PI_CELL * PI_CELL), lum = new Float32Array(PI_CELL * PI_CELL);
-      for (let y = 2; y < PI_CELL - 2; y++) for (let x = 2; x < PI_CELL - 2; x++) {
-        const [cr, cg, cb] = px(x, y), d = Math.hypot(cr - med[0], cg - med[1], cb - med[2]);
-        fg[y * PI_CELL + x] = d > 48 ? 1 : 0; lum[y * PI_CELL + x] = piLuma(cr, cg, cb);
+      // couleurs du fond : les couleurs dominantes de la bande au bord de la case (la case, et la teinte d'une case
+      // surlignée ou d'un cadre de sélection) ; on garde au plus trois couleurs qui couvrent chacune une bonne part de la bande
+      const bins = new Map(); let bandN = 0;
+      for (let y = 1; y < PI_CELL - 1; y++) for (let x = 1; x < PI_CELL - 1; x++) {
+        if (x >= 8 && x < PI_CELL - 8 && y >= 8 && y < PI_CELL - 8) continue;
+        const v = px(x, y), key = (v[0] >> 5) * 64 + (v[1] >> 5) * 8 + (v[2] >> 5);
+        let e = bins.get(key); if (!e) bins.set(key, (e = { n: 0, s: [0, 0, 0] }));
+        e.n++; e.s[0] += v[0]; e.s[1] += v[1]; e.s[2] += v[2]; bandN++;
       }
-      // un trait de contour fin (pièce blanche sur case claire) peut se rompre : on essaie aussi en l'épaississant d'un pixel
-      const thick = new Uint8Array(fg.length);
-      for (let y = 1; y < PI_CELL - 1; y++) for (let x = 1; x < PI_CELL - 1; x++) { const p = y * PI_CELL + x; thick[p] = fg[p] | fg[p - 1] | fg[p + 1] | fg[p - PI_CELL] | fg[p + PI_CELL]; }
-      const plain = piSilhouette(fg, PI_CELL), fat = piSilhouette(thick, PI_CELL);
-      const sh = !plain || (fat && fat.area > plain.area * 1.6) ? fat : plain; // contour rompu : la version épaissie
-      if (!sh || sh.area < PI_CELL * PI_CELL * 0.06 || sh.h < PI_CELL * 0.3) { cells.push(null); continue; }
+      const pal = [...bins.values()].sort((a, b) => b.n - a.n).filter((e, i) => i === 0 || e.n > bandN * 0.12).slice(0, 3).map((e) => e.s.map((v) => v / e.n));
+      const med = pal[0];
+      // premier tri : ce qui s'écarte des couleurs du fond ; second tri, plus sévère : seulement le blanc et le noir
+      // dont les pièces sont faites (un halo, un surlignage ou leur mélange restent alors au fond)
+      const fgAll = new Uint8Array(PI_CELL * PI_CELL), fgInk = new Uint8Array(PI_CELL * PI_CELL), lum = new Float32Array(PI_CELL * PI_CELL);
+      for (let y = 2; y < PI_CELL - 2; y++) for (let x = 2; x < PI_CELL - 2; x++) {
+        const [cr, cg, cb] = px(x, y), p = y * PI_CELL + x;
+        const l = piLuma(cr, cg, cb), sat = Math.max(cr, cg, cb) - Math.min(cr, cg, cb);
+        lum[p] = l;
+        if (sat > 90 || !pal.every((m) => Math.hypot(cr - m[0], cg - m[1], cb - m[2]) > 48)) continue;
+        fgAll[p] = 1; if (l < 110 || (l > 185 && sat < 60)) fgInk[p] = 1;
+      }
+      const shapeOf = (fg) => {
+        // un trait de contour fin (pièce blanche sur case claire) peut se rompre : on essaie aussi en l'épaississant d'un pixel
+        const thick = new Uint8Array(fg.length);
+        for (let y = 1; y < PI_CELL - 1; y++) for (let x = 1; x < PI_CELL - 1; x++) { const p = y * PI_CELL + x; thick[p] = fg[p] | fg[p - 1] | fg[p + 1] | fg[p - PI_CELL] | fg[p + PI_CELL]; }
+        const plain = piSilhouette(fg, PI_CELL), fat = piSilhouette(thick, PI_CELL);
+        const sh = !plain || (fat && fat.area > plain.area * 1.6) ? fat : plain; // contour rompu : la version épaissie
+        return !sh || sh.area < PI_CELL * PI_CELL * 0.06 || sh.h < PI_CELL * 0.33 ? null : sh;
+      };
+      // des deux silhouettes, celle qui ressemble le plus à une pièce
+      const conf = (sh) => (sh ? Math.max(...Object.values(piTypeScores(sh, null))) : -9);
+      const shA = shapeOf(fgAll), shI = shapeOf(fgInk);
+      const sh = conf(shI) > conf(shA) + 0.05 ? shI : shA;
+      if (!sh) { cells.push(null); continue; }
       // couleur de la pièce : son cœur (la silhouette amincie, sans le contour) est surtout sombre pour une pièce noire
       let core = new Uint8Array(PI_CELL * PI_CELL); for (let p = 0; p < core.length; p++) core[p] = sh.inside(p) ? 1 : 0;
       for (let it = 0; it < 3; it++) {
