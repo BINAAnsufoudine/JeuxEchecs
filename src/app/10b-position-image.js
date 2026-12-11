@@ -130,29 +130,14 @@
     return { mask, box, prof, area, w, h, sym: su ? si / su : 1, spiky: spikes >= 3 ? 1 : 0, inside: (p) => !outside[p] };
   }
   const piIou = (a, b) => { let i = 0, u = 0; for (let k = 0; k < a.length; k++) { i += a[k] & b[k]; u += a[k] | b[k]; } return u ? i / u : 0; };
-  // Silhouettes de référence : les symboles d'échecs dessinés dans plusieurs polices
+  // Silhouettes de référence (symboles d'échecs de plusieurs polices, relevés une fois pour toutes : les polices
+  // changent d'un appareil à l'autre) : [pièce, hauteur / roi, symétrie, pointes, largeurs, masque, carré] en hexadécimal
+  const PI_TPL = [["k",1,1,0,[0.111,0.074,0.148,0.963,1,1,0.926,0.852,0.852,0.852,0.852,0.852],"00000000000000000600006007ef7effffffffffffffffffff7fffe3fffc1fff87fffe7fffe7fffe7fffe7fffe7fffe3fffc","00000000000000000600006001ef783fffc7fffe7fffe3fffc3fffc1fff80fff01fff81fff81fff81fff81fff81fff81fff8"],["q",0.905,1,1,[0.548,0.935,1,0.968,0.806,0.806,0.774,0.742,0.726,0.726,0.726,0.726],"006000ef700e670ee677e4627e66672666436f6c37fec3fffc3fffc1fff81fff81fff81fff81fff81fff81fff81fff81fff8","00000046200ef706e676e4627e4627266642666437fec3fffc3fffc1fff81fff81fff81fff81fff81fff81fff81fff800000"],["r",0.857,0.993,1,[0.792,0.792,0.792,0.75,0.5,0.5,0.5,0.542,0.667,0.792,1,1],"3df3c3fffc3fffc3fffc3fffc0fff007fe007fe007fe007fe007fe007fe007fe007fe01fff83fffc3fffcfffffffffffffff","1cf381fff81fff81fff81fff80fff007fe003fc003fc003fc003fc003fc003fc007fe00fff01fff81fff87fffe7fffe7fffe"],["b",1.143,0.96,0,[0.25,0.375,0.583,0.667,0.708,0.667,0.583,0.542,0.583,0.958,1,0.917],"00f0001f0001f0003fc007fe00fff01fff81fff81fff80fff00fff007fe007fe007fe007fe00fff0fe0fff000f7c03e30008","0060000f0000f0001f8003fc003fc003fc007fe003fc003fc003fc001f8001f8003fc001f8003fc00f0f00c0300e07004020"],["n",0.905,0.635,0,[0.25,0.354,0.5,0.667,0.792,0.938,0.958,0.958,0.708,0.771,0.792,0.771],"0030001b0001f8003f8007fe00ffe01fff83fff87fffcffffeffbfe787fe30fff01fff03fff07fff07fff0ffff0ffff07fff","0020000b0000f0003f8003fc007fe00fff01fff03fff83fff83fbf83c7fc18ffc01ffc03ffc03ffc07ffc07ffc07ffc07ffc"],["n",0.905,0.635,0,[0.25,0.354,0.5,0.667,0.792,0.938,0.958,0.958,0.708,0.771,0.792,0.771],"00c0000d8001f8001fc007fe007ff01fff81fffc3fffe7ffff7fdff7fe1efff0cfff80fffc0fffe0fffe0ffff0ffff0fffe0","0040000d0000f0001fc003fc007fe00fff00fff81fffc1fffc1fdfc3fe3c3ff183ff803ffc03ffc03ffe03ffe03ffe03ffe0"],["p",0.873,1,0,[0.368,0.474,0.421,0.684,0.684,0.368,0.263,0.263,0.368,0.632,1,1],"01f8003fc003fc003fc003fc00fff01fff80fff003fc001f8001f8001f8001f8001f8003fc00fff03fffc7fffeffffffffff","00f0001f8001f8001f8001f8003fc007fe003fc001f8000f0000f0000f0000f0000f0001f8003fc007fe01fff81fff81fff8"],["k",1,0.947,0,[0.234,0.234,0.75,0.953,1,1,0.969,0.859,0.656,0.656,0.656,0.641],"01f0001f0001f0001f00006007ef7effffefffffffffffffffffffe7fffe3fff81fff81fff81fff81fff81fff80fff003fc0","01f0001f0001f0001f00006007ef7effffefffffffffffffffffffe7fffe3fff81fff81fff81fff81fff81fff80fff003fc0"],["q",1.016,0.981,1,[0.571,0.971,1,0.886,0.829,0.743,0.686,0.629,0.6,0.6,0.6,0.586],"006000e6704c432c4623c666346662276e4376ec1ffd81fff81fff80fff00fff00fff00fff00fff00fff00fff00fff003fc0","00000046200e670c4623c66634666226664376ec1ffd81fff81fff80fff00fff00fff00fff00fff00fff00fff007fe000000"],["r",0.984,0.933,1,[0.83,0.83,0.83,0.792,0.566,0.566,0.566,0.698,0.792,0.943,1,1],"3cf1c3cf1c3fffc3fffc3fffc1fff807ff007ff007ff007ff007ff007ff00fff01fffc3fffc3fffc7fffffffffffffffffff","1c7381c7381fff81fff81fff80fff007fe007fe007fe007fe007fe007fe007fe00fff81fff81fff83fffc3fffc3fffc3fffc"],["b",0.969,0.977,0,[0.156,0.156,0.219,0.406,0.531,0.563,0.547,0.453,0.391,0.391,0.906,1],"0060000f0000f000060000f0001f8003fc007fe00ffe00fff007fe007fe003fc003fc003fc003fc000f007fffcfffffff9ff","0060000f0000f000060000f0001f8003fc007fe00ffe00fff007fe007fe003fc003fc003fc003fc000f007fffeffbffe70e7"],["n",1,0.64,0,[0.246,0.4,0.631,0.723,0.785,0.877,0.954,0.985,1,0.923,0.708,0.723],"0080004c0007e000ffc00fff01fff81fffc1fffc3fffe3fffe7fffeffffefc3ffec3ff58fff19fff03fff03fff03fff03fff","0080004c0005c000ff800fff01fff81fffc1fffc3fffe3fffe7fffeffffefc3ffec3ff58fff19fff03fff03fff03fff03fff"],["n",1,0.64,0,[0.246,0.4,0.631,0.723,0.785,0.877,0.954,0.985,1,0.923,0.708,0.723],"0010000320007e003ff00fff01fff83fff83fff87fffc7fffc7fffe7ffffffc3fffc37fff1afff98fffc0fffc0fffc0fffc0","0010000320003a001ff00fff01fff83fff83fff87fffc7fffc7fffe7ffffffc3fffc37fff1afff98fffc0fffc0fffc0fffc0"],["p",0.984,1,0,[0.348,0.391,0.391,0.587,0.609,0.217,0.304,0.391,0.522,0.87,1,1],"00f0001f8003fc003fc001f8007fe00fff00fff000f0000f0001f8001f8001f8003fc007fe01fff87fffefffffffffffffff","00f0001f8001f8001f8000f0001f8003fc003fc000f0000f0000f0000f0001f8001f8003fc007fe00fff01fff81fff81fff8"],["n",1.016,0.652,0,[0.246,0.354,0.631,0.723,0.785,0.877,0.954,0.985,0.985,0.923,0.708,0.723],"0010000320003e003ff007ff01fff83fff83fff87fffc7fffc7fffe7ffffffc3fffe3ffff1efff9cfffc0fffc0fffc0fffc0","0010000320003a001ff007ff01fff83fff83fff87fffc7fffc7fffe7ffffffc3fffe3ffff1efff9cfffc0fffc0fffc0fffc0"],["p",0.984,0.951,0,[0.34,0.383,0.383,0.553,0.596,0.255,0.298,0.383,0.511,0.83,0.979,1],"00f0003f8003fc003fc001f8007fc00fff00fff000f0000f0001f0001f8003f8003fc007fc01fff87fffefffffffffffffff","00e0001f0001f8001f8000f0003f8007fc007fc000e0000f0000f0000f0001f0001f8003f8007fe01fff83fff83fff83fffc"]];
   let piTemplates = null;
   function piBuildTemplates() {
     if (piTemplates) return piTemplates;
-    piTemplates = [];
-    const size = 96, fonts = ['serif', 'sans-serif', '"Segoe UI Symbol"', '"DejaVu Sans"', '"Noto Sans Symbols2"', '"Arial Unicode MS"'];
-    for (const font of fonts) for (const set of [{ k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }, { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' }]) {
-      const shapes = {};
-      for (const t of 'kqrbnp') {
-        const c = piCanvas(size, size), g = c.getContext('2d');
-        g.fillStyle = '#000'; g.font = `${size * 0.8}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(set[t] + '︎', size / 2, size / 2);
-        const d = g.getImageData(0, 0, size, size).data, fg = new Uint8Array(size * size);
-        for (let p = 0; p < size * size; p++) fg[p] = d[p * 4 + 3] > 90 ? 1 : 0;
-        const s = piSilhouette(fg, size); if (s) shapes[t] = s;
-      }
-      if (!shapes.k) continue;
-      for (const t of Object.keys(shapes)) {
-        const sh = shapes[t], tp = { t, mask: sh.mask, box: sh.box, prof: sh.prof, sym: sh.sym, spiky: sh.spiky, rel: sh.h / shapes.k.h };
-        if (!piTemplates.some((o) => o.t === t && piIou(o.box, tp.box) > 0.97)) piTemplates.push(tp); // polices identiques : une seule fois
-        if (t === 'n') piTemplates.push({ ...tp, mask: piMirror(tp.mask), box: piMirror(tp.box) }); // cavalier tourné de l'autre côté
-      }
-    }
+    const bits = (h) => { const m = new Uint8Array(PI_N * PI_N); for (let i = 0; i < h.length; i++) { const v = parseInt(h[i], 16); for (let b = 0; b < 4; b++) m[i * 4 + b] = (v >> (3 - b)) & 1; } return m; };
+    piTemplates = PI_TPL.map(([t, rel, sym, spiky, prof, mask, box]) => ({ t, rel, sym, spiky, prof, mask: bits(mask), box: bits(box) }));
     return piTemplates;
   }
   function piTypeScores(sh, rel) {
@@ -165,7 +150,6 @@
     }
     return out;
   }
-  function piMirror(m) { const o = new Uint8Array(m.length); for (let j = 0; j < PI_N; j++) for (let i = 0; i < PI_N; i++) o[j * PI_N + i] = m[j * PI_N + PI_N - 1 - i]; return o; }
   // Lit les 64 cases de l'échiquier redressé ; renvoie le tableau des cases (a8 → h1, comme l'éditeur)
   function piReadBoard(rgb, whiteAt) {
     const S = PI_CELL * 8, cells = [];
