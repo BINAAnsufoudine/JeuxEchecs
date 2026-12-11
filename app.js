@@ -4060,7 +4060,16 @@
       for (let y = y0 + Math.floor(band * h / 12); y < y0 + Math.floor((band + 1) * h / 12); y++) for (let x = x0; x <= x1; x++) if (!outside[y * size + x]) { if (x < lo) lo = x; if (x > hi) hi = x; }
       prof.push(hi >= lo ? (hi - lo + 1) / w : 0);
     }
-    return { mask, box, prof, area, w, h, inside: (p) => !outside[p] };
+    // symétrie gauche-droite (le cavalier ne l'a pas) et pointes du haut (couronne de la dame, créneaux de la tour)
+    let si = 0, su = 0;
+    for (let k = 0; k < mask.length; k++) { const m = mask[k] | 0, o = mask[k - (k % PI_N) + PI_N - 1 - (k % PI_N)] | 0; si += m & o; su += m | o; }
+    let spikes = 0;
+    for (let y = y0; y < y0 + Math.max(2, Math.round(h * 0.22)); y++) {
+      let runs = 0, len = 0;
+      for (let x = x0; x <= x1 + 1; x++) { if (x <= x1 && !outside[y * size + x]) len++; else { if (len >= Math.max(1, w * 0.04)) runs++; len = 0; } }
+      spikes = Math.max(spikes, runs);
+    }
+    return { mask, box, prof, area, w, h, sym: su ? si / su : 1, spiky: spikes >= 3 ? 1 : 0, inside: (p) => !outside[p] };
   }
   const piIou = (a, b) => { let i = 0, u = 0; for (let k = 0; k < a.length; k++) { i += a[k] & b[k]; u += a[k] | b[k]; } return u ? i / u : 0; };
   // Silhouettes de référence : les symboles d'échecs dessinés dans plusieurs polices
@@ -4081,7 +4090,7 @@
       }
       if (!shapes.k) continue;
       for (const t of Object.keys(shapes)) {
-        const sh = shapes[t], tp = { t, mask: sh.mask, box: sh.box, prof: sh.prof, rel: sh.h / shapes.k.h };
+        const sh = shapes[t], tp = { t, mask: sh.mask, box: sh.box, prof: sh.prof, sym: sh.sym, spiky: sh.spiky, rel: sh.h / shapes.k.h };
         if (!piTemplates.some((o) => o.t === t && piIou(o.box, tp.box) > 0.97)) piTemplates.push(tp); // polices identiques : une seule fois
         if (t === 'n') piTemplates.push({ ...tp, mask: piMirror(tp.mask), box: piMirror(tp.box) }); // cavalier tourné de l'autre côté
       }
@@ -4093,7 +4102,7 @@
     for (const tp of piBuildTemplates()) {
       // le haut de la pièce compte plus : tête ronde (pion, fou), créneaux (tour), croix (roi), couronne (dame)
       let prof = 0; for (let i = 0; i < 12; i++) prof += Math.abs(sh.prof[i] - tp.prof[i]) * PI_PROF_W[i];
-      const v = 0.6 * piIou(sh.mask, tp.mask) + 0.6 * piIou(sh.box, tp.box) - 1.5 * prof - 0.6 * Math.abs(rel - tp.rel);
+      const v = 0.6 * piIou(sh.mask, tp.mask) + 0.6 * piIou(sh.box, tp.box) - 1.5 * prof - 0.6 * Math.abs(rel - tp.rel) - 0.8 * Math.abs(sh.sym - tp.sym) - 0.15 * Math.max(0, sh.spiky - tp.spiky); // des pointes vues comptent, leur absence (image floue) non
       out[tp.t] = Math.max(out[tp.t], v);
     }
     return out;
@@ -4143,7 +4152,8 @@
     for (const c of pieces) { c.white = c.light > cut; c.scores = piTypeScores(c.sh, c.sh.h / tallest); }
     // les pièces de même dessin et de même couleur reçoivent le même nom : on additionne leurs scores
     for (const c of pieces) {
-      const mates = pieces.filter((o) => o.white === c.white && Math.abs(o.sh.h - c.sh.h) <= PI_CELL * 0.06 && piIou(o.sh.mask, c.sh.mask) > 0.82);
+      const mates = pieces.filter((o) => o.white === c.white && Math.abs(o.sh.h - c.sh.h) <= PI_CELL * 0.06 && piIou(o.sh.mask, c.sh.mask) > 0.82 && piIou(o.sh.box, c.sh.box) > 0.88
+        && o.sh.prof.reduce((sum, v, i) => sum + Math.abs(v - c.sh.prof[i]), 0) < 0.6);
       c.group = {}; for (const t of 'kqrbnp') c.group[t] = mates.reduce((s, o) => s + o.scores[t], 0) / mates.length;
       c.gid = Math.min(...mates.map((o) => o.sq));
     }
