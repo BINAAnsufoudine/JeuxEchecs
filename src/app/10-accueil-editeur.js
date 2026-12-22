@@ -78,7 +78,8 @@
   }
   function openEditor(fen) {
     edLoad(fen || window.Chess.START_FEN);
-    ed.level = setup.level; ed.mode = setup.mode === 'local' ? 'local' : 'ai';
+    ed.level = setup.level; ed.mode = setup.mode === 'local' ? 'local' : setup.mode === 'watch' ? 'watch' : 'ai';
+    ed.levelW = setup.levelW || 6; ed.levelB = setup.levelB || 6;
     returnTo = 'home';
     renderEditor();
     show('editor');
@@ -108,7 +109,11 @@
           <label class="field-label">${L('Roques encore possibles', 'Castling still allowed')}</label>
           <div class="ed-castles">${castleBox('K', L('Blancs O-O', 'White O-O'))}${castleBox('Q', L('Blancs O-O-O', 'White O-O-O'))}${castleBox('k', L('Noirs O-O', 'Black O-O'))}${castleBox('q', L('Noirs O-O-O', 'Black O-O-O'))}</div>
           <label class="field-label">${L('Adversaire', 'Opponent')}</label>
-          ${seg('mode', [['ai', L('Ordinateur', 'Computer')], ['local', L('Deux joueurs', 'Two players')]], ed.mode)}
+          ${seg('mode', [['ai', L('Ordinateur', 'Computer')], ['local', L('Deux joueurs', 'Two players')], ['watch', L('IA contre IA', 'AI vs AI')]], ed.mode)}
+          <div ${ed.mode === 'watch' ? '' : 'hidden'}>
+            ${[['levelW', L('Niveau de l’ordinateur des Blancs', 'White computer level')], ['levelB', L('Niveau de l’ordinateur des Noirs', 'Black computer level')]].map(([k, label]) => `<label class="field-label">${label}</label><select class="profile-name-input" data-ed-level="${k}">${Array.from({ length: MAX_GAME_LEVEL }, (_, i) => i + 1).map((l) => `<option value="${l}" ${l === ed[k] ? 'selected' : ''}>${LEVEL_NAMES[l]} (Elo ${LEVEL_ELO[l]})</option>`).join('')}</select>`).join('')}
+            <p class="level-help">${L('Regarde comment deux ordinateurs jouent cette position.', 'Watch how two computers play this position.')}</p>
+          </div>
           <div ${ed.mode === 'ai' ? '' : 'hidden'}>
             <label class="field-label">${L('Ta couleur', 'Your colour')}</label>
             ${seg('color', [['w', L('Blancs', 'White')], ['b', L('Noirs', 'Black')]], ed.color)}
@@ -149,6 +154,10 @@
     }
     renderEditor();
   }
+  $('editor-body').addEventListener('change', (e) => {
+    const k = e.target.dataset && e.target.dataset.edLevel;
+    if (k) ed[k] = Math.min(MAX_GAME_LEVEL, Math.max(1, Number(e.target.value) || 6));
+  });
   $('editor-body').addEventListener('click', (e) => {
     const cell = e.target.closest('#ed-board [data-sq]');
     if (cell) return edTap(Number(cell.dataset.sq));
@@ -170,6 +179,7 @@
       if (edError()) return;
       const fen = edFen();
       store.set('editorFen', fen);
+      if (ed.mode === 'watch') return startGame({ mode: 'local', watch: true, playerColor: 'w', level: ed.levelW, levelW: ed.levelW, levelB: ed.levelB, fen }, [], null, ed.flip);
       startGame({ mode: ed.mode, playerColor: ed.mode === 'local' ? 'w' : ed.color, level: ed.level, fen }, [], null, ed.mode === 'local' ? ed.flip : ed.color === 'b');
     }
   });

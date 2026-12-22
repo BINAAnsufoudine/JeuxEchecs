@@ -238,7 +238,7 @@
     coachMessage = coachGreeting(text);
     coachMood = mood;
     // Sans bouton flottant, le panneau s'ouvre quand le coach commente la partie
-    if (cfg && cfg.mode === 'coach' && game && !replay && !pz) coachDockOpen = true;
+    if (cfg && (cfg.mode === 'coach' || cfg.watch) && game && !replay && !pz) coachDockOpen = true;
     renderCoachDock();
     if (vocalize) speak(coachMessage);
   }

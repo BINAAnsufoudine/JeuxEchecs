@@ -316,18 +316,65 @@
     }).then((r) => { if (my === bilanId && !$('modal').hidden) renderBilan(snap, r); })
       .catch(() => { if (my === bilanId) { closeModal(); toast(L("L'analyse n'a pas pu être lancée sur cet appareil.", 'The analysis could not start on this device.')); } });
   }
+  // Courbe de l'avantage (point de vue des Blancs) : le blanc monte quand les Blancs mènent ; points rouges = moments décisifs
+  function evalCurveSvg(ev, dots = []) {
+    if (!ev || ev.length < 3) return '';
+    const W = 300, H = 90, n = ev.length - 1, cl = (v) => Math.max(-800, Math.min(800, v));
+    const x = (i) => (i / n) * W, y = (v) => H / 2 - (cl(v) / 800) * (H / 2 - 4);
+    const pts = ev.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const area = `0,${H} ${pts} ${W},${H}`;
+    const marks = dots.filter((i) => i <= n).map((i) => `<circle class="dot" cx="${x(i).toFixed(1)}" cy="${y(ev[i]).toFixed(1)}" r="4"/>`).join('');
+    return `<p><b>${L('Courbe de l’avantage', 'Advantage graph')}</b> <span class="level-help">${L('(en haut : les Blancs mènent, en bas : les Noirs)', '(top: White is better, bottom: Black)')}</span></p><svg class="bilan-curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${L('Courbe de l’avantage', 'Advantage graph')}"><polygon class="wa" points="${area}"/><line class="mid" x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}"/>${marks}</svg>`;
+  }
+  // Explication courte d'un moment décisif : la réponse que le coup permettait, ou l'occasion manquée
+  function watchMomentText(fen0, moves, t) {
+    try {
+      const g = new Game(fen0);
+      for (let k = 0; k < t.i; k++) g.playUci(moves[k]);
+      const fen = window.Chess.toFen(g.state);
+      const ex = window.Coach && window.Coach.explainError(fen, moves[t.i], t.best);
+      if (!ex) return '';
+      if (ex.kind === 'allowed' && ex.punish) {
+        g.playUci(moves[t.i]);
+        const r = g.playUci(ex.punish);
+        return L(`Ce coup permettait la réponse ${r ? r.san : ex.punish}, qui fait mal.`, `This move allowed the reply ${r ? r.san : ex.punish}, which hurts.`);
+      }
+      return '';
+    } catch { return ''; }
+  }
   function renderBilan(snap, r) {
     const local = snap.cfg.mode === 'local', me = snap.cfg.playerColor;
     const mine = [];
     r.marks.forEach((m, i) => { if (isSevere(m) && (local || (i % 2 ? 'b' : 'w') === me)) mine.push({ i, cls: m[0], loss: m[1], best: m[2] }); });
-    const top = mine.slice().sort((a, b) => b.loss - a.loss).slice(0, 3).sort((a, b) => a.i - b.i);
+    let top = mine.slice().sort((a, b) => b.loss - a.loss).slice(0, 3).sort((a, b) => a.i - b.i);
+    // IA contre IA : les plus gros tournants de la partie, même s'ils ne sont « que » des imprécisions
+    // (on mesure la chute de l'évaluation pour le camp qui joue ; un coup moins fort dans une position déjà gagnée ne compte pas)
+    if (snap.cfg.watch) {
+      const cl = (v) => Math.max(-800, Math.min(800, v || 0));
+      top = r.marks.map((m, i) => {
+        const sg = i % 2 ? -1 : 1, before = sg * cl(r.ev[i]), after = sg * cl(r.ev[i + 1]);
+        return { i, cls: m[0], loss: m[1], best: m[2], drop: before - after, after };
+      }).filter((m) => m.drop >= 100 && m.after < 400 && m.best && m.best !== snap.moves[m.i]).sort((a, b) => b.drop - a.drop).slice(0, 3).sort((a, b) => a.i - b.i);
+    }
     const sans = []; { const g = new Game(snap.cfg.fen || window.Chess.START_FEN); for (const u of snap.moves) { const x = g.playUci(u); if (!x) break; sans.push(x.san); } }
     const num = (i) => `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'}`;
     const acc = (c) => (r.accuracy[c] == null ? '–' : `${r.accuracy[c]} %`);
     let html = '';
     if (r.opening) html += `<p><b>${L('Ouverture :', 'Opening:')}</b> ${escHtml(r.opening)}</p>`;
     html += local ? `<p><b>${L('Précision :', 'Accuracy:')}</b> ${L('Blancs', 'White')} ${acc('w')} · ${L('Noirs', 'Black')} ${acc('b')}</p>` : `<p><b>${L('Précision :', 'Accuracy:')}</b> ${L('toi', 'you')} ${acc(me)} · ${L('adversaire', 'opponent')} ${acc(me === 'w' ? 'b' : 'w')}</p>`;
-    if (top.length) {
+    html += evalCurveSvg(r.ev, top.map((t) => t.i + 1));
+    if (snap.cfg.watch) {
+      // IA contre IA : les moments décisifs des deux camps, expliqués
+      const fen0 = snap.cfg.fen || window.Chess.START_FEN;
+      if (top.length) {
+        html += `<p><b>${L(top.length > 1 ? `Les ${top.length} moments décisifs :` : 'Le moment décisif :', top.length > 1 ? `The ${top.length} turning points:` : 'The turning point:')}</b></p><ul class="bilan-moments">` + top.map((t) => {
+          const best = sanOfBest(fen0, snap.moves, t.i, t.best);
+          const side = t.i % 2 ? L('Noirs', 'Black') : L('Blancs', 'White');
+          const ev = (v) => { const x = Math.max(-15, Math.min(15, (v || 0) / 100)); return `${x > 0 ? '+' : x < 0 ? '−' : ''}${NUM(Math.abs(Math.round(x * 10) / 10))}`; };
+          return `<li>${L('Coup', 'Move')} ${num(t.i)} ${escHtml(sans[t.i])}${REVIEW_SIGN[t.cls]} (${side}) — ${L('meilleur :', 'best:')} ${escHtml(best)}. ${L('L’évaluation passe de', 'The evaluation goes from')} ${ev(r.ev[t.i])} ${L('à', 'to')} ${ev(r.ev[t.i + 1])}. ${escHtml(watchMomentText(fen0, snap.moves, t))}</li>`;
+        }).join('') + '</ul>';
+      } else html += L('<p>Aucune grosse erreur des deux côtés : une partie très propre.</p>', '<p>No big mistake on either side: a very clean game.</p>');
+    } else if (top.length) {
       html += `<p><b>${L(`Tes ${top.length > 1 ? `${top.length} principales erreurs` : 'principale erreur'} :`, `Your ${top.length > 1 ? `${top.length} main mistakes` : 'main mistake'}:`)}</b></p><ul>` + top.map((t) => {
         const best = sanOfBest(snap.cfg.fen || window.Chess.START_FEN, snap.moves, t.i, t.best);
         return `<li>${L('Coup', 'Move')} ${num(t.i)} ${escHtml(sans[t.i])}${REVIEW_SIGN[t.cls]} — ${L('meilleur :', 'best:')} ${escHtml(best)} (${L('perte', 'loss')} ≈ ${NUM(t.loss / 100)})</li>`;

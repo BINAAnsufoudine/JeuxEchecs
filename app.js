@@ -353,7 +353,7 @@
     coachMessage = coachGreeting(text);
     coachMood = mood;
     // Sans bouton flottant, le panneau s'ouvre quand le coach commente la partie
-    if (cfg && cfg.mode === 'coach' && game && !replay && !pz) coachDockOpen = true;
+    if (cfg && (cfg.mode === 'coach' || cfg.watch) && game && !replay && !pz) coachDockOpen = true;
     renderCoachDock();
     if (vocalize) speak(coachMessage);
   }
@@ -740,6 +740,8 @@
     const entryPrefix = entryLastMove ? uciMoves.slice(0, -1) : uciMoves;
     for (const u of entryPrefix) if (!game.playUci(u)) { entryPrefixValid = false; break; }
     cfg = conf;
+    resetWatch();
+    if (!uciMoves.length) { delete cfg.guessN; delete cfg.guessOk; delete cfg.lastGuessPly; }
     $('game').classList.toggle('has-local-clock', hasGameClock(cfg));
     if (cfg.mode === 'coach') cfg.coachTheme = coachPlan().theme;
     result = res;
@@ -747,8 +749,7 @@
     $('terrain-name').textContent = randomScenery(terrainId, weatherId);
     flipped = flip !== undefined ? flip : conf.mode !== 'local' && conf.playerColor === 'b';
     selected = -1; hint = null; animateNext = false;
-    const drillOf = conf.drill && window.TRAINER && window.TRAINER.ENDGAMES.find((x) => x.id === conf.drill);
-    $('game-title').textContent = conf.mode === 'online' ? (conf.online.tournament ? `${conf.online.tournament} · ${L('ronde', 'round')} ${conf.online.round}` : `${L('En ligne', 'Online')} · ${TC_LABELS[conf.online.tc] || ''}`) : (conf.kid ? L('Partie enfant · ', 'Kids game · ') : drillOf ? `${drillOf.name} · ` : conf.fen ? L('Position libre · ', 'Custom position · ') : '') + (conf.mode === 'local' ? conf.watch ? `${L('IA contre IA', 'AI vs AI')} · ${LEVEL_NAMES[conf.levelW]} – ${LEVEL_NAMES[conf.levelB]}` : (conf.localClock ? `${L('Deux joueurs avec pendule', 'Two players with clock')} · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : L('Deux joueurs', 'Two players')) : conf.mode === 'coach' ? `${conf.champion && champById(conf.champion) ? L(`Face à ${champShort(champById(conf.champion))}`, `Against ${champShort(champById(conf.champion))}`) : L('Partie coachée', 'Coached game')} · ${LEVEL_NAMES[conf.level]}` : `${LEVEL_NAMES[conf.level]} (Elo ${LEVEL_ELO[conf.level]})${conf.aiClock ? ` · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : ''}`);
+    $('game-title').textContent = gameTitle(conf);
     show('game');
     if (entryLastMove && entryPrefixValid) {
       if (b3d) {
@@ -781,13 +782,18 @@
     maybeAiMove();
   }
 
+  function gameTitle(conf) {
+    const drillOf = conf.drill && window.TRAINER && window.TRAINER.ENDGAMES.find((x) => x.id === conf.drill);
+    return conf.mode === 'online' ? (conf.online.tournament ? `${conf.online.tournament} · ${L('ronde', 'round')} ${conf.online.round}` : `${L('En ligne', 'Online')} · ${TC_LABELS[conf.online.tc] || ''}`) : (conf.kid ? L('Partie enfant · ', 'Kids game · ') : drillOf ? `${drillOf.name} · ` : conf.fen ? L('Position libre · ', 'Custom position · ') : '') + (conf.mode === 'local' ? conf.watch ? `${L('IA contre IA', 'AI vs AI')} · ${LEVEL_NAMES[conf.levelW]} – ${LEVEL_NAMES[conf.levelB]}` : (conf.localClock ? `${L('Deux joueurs avec pendule', 'Two players with clock')} · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : L('Deux joueurs', 'Two players')) : conf.mode === 'coach' ? `${conf.champion && champById(conf.champion) ? L(`Face à ${champShort(champById(conf.champion))}`, `Against ${champShort(champById(conf.champion))}`) : L('Partie coachée', 'Coached game')} · ${LEVEL_NAMES[conf.level]}` : `${LEVEL_NAMES[conf.level]} (Elo ${LEVEL_ELO[conf.level]})${conf.aiClock ? ` · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : ''}`);
+  }
+
   function save() {
     if (!game || pz || replay || (cfg && cfg.mode === 'online')) return;
     if (cfg && localClockState) cfg.localClockSnapshot = localClockSnapshot();
     store.set('game', { cfg, moves: game.uciList(), result, flipped, terrain: currentTerrain, weather: currentWeather });
   }
 
-  const isHumanTurn = () => (cfg.mode === 'local' ? !cfg.watch : game.turn === cfg.playerColor);
+  const isHumanTurn = () => (cfg.mode === 'local' ? (cfg.watch ? !!(watchGuess && !watchGuess.uci) : true) : game.turn === cfg.playerColor);
   // Une animation 3D (déplacement, duel, technique de prise ou de mat) doit finir avant tout nouveau mouvement
   const animBusy = () => !!(b3d && b3d.busyLeftMs() > 0);
   const canInteract = (ignoreAnim = false) => (replay ? false : !ignoreAnim && animBusy() ? false : pz ? !!(pz.item && pz.item.line) && !pz.done && !pz.locked : !result && !thinking && !judging && !(cfg.mode === 'coach' && speechBusy()) && isHumanTurn() && !(localClockState && localClockState.mode === 'manual' && localClockState.active !== game.turn));
@@ -1345,6 +1351,8 @@
     const st = $('status');
     st.classList.remove('alert');
     if (result) { st.textContent = `${REASONS[result.reason]} · ${resultText()}`; return; }
+    if (cfg.watch && watchGuess && !watchGuess.uci) { st.textContent = L(`Devine le coup des ${game.turn === 'w' ? 'Blancs' : 'Noirs'}`, `Guess ${game.turn === 'w' ? 'White' : 'Black'}’s move`); return; }
+    if (cfg.watch && watchPaused && !thinking) { st.textContent = L('Partie en pause', 'Game paused'); return; }
     if (thinking) { st.textContent = cfg.watch ? (game.turn === 'w' ? L('Les Blancs réfléchissent…', 'White is thinking…') : L('Les Noirs réfléchissent…', 'Black is thinking…')) : L("L'ordinateur réfléchit…", 'The computer is thinking…'); return; }
     const side = game.turn === 'w' ? L('Blancs', 'White') : L('Noirs', 'Black');
     if (game.inCheck()) { st.textContent = L('Échec !', 'Check!'); st.classList.add('alert'); return; }
@@ -1372,7 +1380,9 @@
     renderConfirm();
     $('btn-hint').disabled = cfg.mode === 'online' || !canInteract(true);
     $('btn-resign').disabled = !!result;
+    $('btn-resign').hidden = !!cfg.watch;
     renderClockControls();
+    renderWatchBar();
   }
 
   function resultText() {
@@ -1418,6 +1428,7 @@
   }
 
   function commit(from, to, promo) {
+    if (cfg.watch && watchGuess && !watchGuess.uci) { watchSubmitGuess(from, to, promo); return; }
     if (!pz && cfg.mode === 'coach' && !result && !judging && colorOf(game.state.board[from]) === cfg.playerColor && window.Coach) { judgeThenPlay(from, to, promo); return; }
     playMove(from, to, promo);
   }
@@ -1474,6 +1485,7 @@
       else sounds.move();
     }
     if (cfg.mode === 'coach' && !result) coachGameCommentary(res, insight);
+    if (cfg.watch) { watchCheckGuess(res); watchComment(res); }
     if (cfg.mode === 'online' && colorOf(res.move.piece) === cfg.playerColor) {
       const uci = window.Chess.toUci(res.move), ply = game.history.length - 1;
       if (isDeferred() && settings.autoConfirm === false && !result) { pendingMove = { uci, ply, san: res.san || uci }; renderConfirm(); }
@@ -1537,6 +1549,8 @@
         onlineReward(outcome, !!g.tournamentId);
         updateGrade(outcome, cfg.playerColor === 'w' ? g.black : g.white);
       }
+    } else if (cfg.fromWatch) {
+      // partie reprise en main depuis IA contre IA : ne compte pas
     } else if (cfg.mode !== 'local' && cfg.fen) {
       // position libre ou finale contre l'ordinateur : comptée aussi pour l'Elo (seules les parties à deux sur un appareil ne comptent pas)
       updatePlayerRating(LEVEL_ELO[cfg.level] || 600, outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0, 32, 'games');
@@ -1566,7 +1580,7 @@
       ? { white: onlineGame.whiteName, black: onlineGame.blackName }
       : sideNames(cfg);
     // L'analyse démarre tout de suite : le bilan est souvent prêt quand on l'ouvre
-    if (cfg.mode !== 'local' && cfg.mode !== 'online' && snap.moves.length >= 8) requestReview(cfg.fen || window.Chess.START_FEN, snap.moves).catch(() => {});
+    if ((cfg.watch || (cfg.mode !== 'local' && cfg.mode !== 'online')) && snap.moves.length >= 8) requestReview(cfg.fen || window.Chess.START_FEN, snap.moves).catch(() => {});
     if (cfg.mode === 'local' && !replay) {
       const local = store.get('localArchive', []);
       local.push({ id: Date.now(), mode: 'local', fen: cfg.fen || undefined, moves: game.uciList(), result: result.result, reason: result.reason });
@@ -1690,6 +1704,7 @@
   const aiLevel = () => (cfg.watch ? (game.turn === 'w' ? cfg.levelW : cfg.levelB) : cfg.level);
   function maybeAiMove() {
     if (!game || result || (cfg.mode === 'local' && !cfg.watch) || cfg.mode === 'online') return;
+    if (cfg.watch && (thinking || watchHold())) return;
     if (cfg.aiClock && localClockState && localClockState.waitingManual) return;
     // pendant que le joueur réfléchit, le moteur Stockfish se charge déjà (le premier chargement est long)
     if (!cfg.watch && game.turn === cfg.playerColor) { if (usesSf(cfg.level)) try { getSf(); } catch { /* repli sur l'IA maison */ } return; }
@@ -1702,7 +1717,7 @@
       if (!thinking) return;
       // En partie coachée, le coach finit de parler avant de jouer
       if (cfg.mode === 'coach' && speechBusy()) { setTimeout(launch, 200); return; }
-      const book = championBookMove();
+      const book = cfg.watch ? null : championBookMove();
       if (book) {
         const res = game.playUci(book);
         if (res) { thinking = false; afterMove(res); return; }
@@ -1710,7 +1725,7 @@
       ask('move', aiLevel());
     };
     // IA contre IA : un temps d'arrêt entre les coups pour qu'on puisse suivre la partie
-    setTimeout(launch, cfg.watch ? 700 : Math.max(250, busy + 150));
+    setTimeout(launch, cfg.watch ? watchDelay() : Math.max(250, busy + 150));
   }
   // Coup tiré du répertoire d'ouvertures du champion adversaire (suites UCI dont le début correspond à la partie)
   function championBookMove() {
@@ -1869,6 +1884,173 @@
       setGameFullscreen(false);
     }
   });
+
+  /* ---------- IA contre IA : pause, vitesse, commentaires, devinettes, reprise en main ---------- */
+  let watchPaused = false, watchStepOnce = false, watchGuess = null, watchGuessNote = '', watchLastOpening = '';
+  const WATCH_SPEEDS = { slow: 2200, normal: 700, fast: 150 };
+  const watchDelay = () => WATCH_SPEEDS[setup.watchSpeed] || WATCH_SPEEDS.normal;
+  const wSide = (c) => (c === 'w' ? L('les Blancs', 'White') : L('les Noirs', 'Black'));
+  const wSideC = (c) => (c === 'w' ? L('Les Blancs', 'White') : L('Les Noirs', 'Black'));
+  const WP_NAME = { p: ['pion', 'pawn'], n: ['cavalier', 'knight'], b: ['fou', 'bishop'], r: ['tour', 'rook'], q: ['dame', 'queen'], k: ['roi', 'king'] };
+  // « le cavalier blanc », « la dame noire » / « the white knight »
+  function wPiece(p) {
+    const t = p.toLowerCase(), c = colorOf(p), fem = t === 'r' || t === 'q';
+    return L(`${fem ? 'la' : 'le'} ${WP_NAME[t][0]} ${c === 'w' ? (fem ? 'blanche' : 'blanc') : (fem ? 'noire' : 'noir')}`, `the ${c === 'w' ? 'white' : 'black'} ${WP_NAME[t][1]}`);
+  }
+  const wCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+  // Une partie IA contre IA (re)commence : rien en pause, pas de devinette en cours
+  function resetWatch() { watchPaused = false; watchStepOnce = false; watchGuess = null; watchGuessNote = ''; watchLastOpening = ''; }
+
+  // Faut-il arrêter la partie avant le prochain coup (pause ou devinette) ? Renvoie true si l'ordinateur ne doit pas jouer maintenant.
+  function watchHold() {
+    if (!cfg.watch || result) return false;
+    if (watchGuess) return true;
+    if (watchPaused && !watchStepOnce) { renderStatus(); renderWatchBar(); return true; }
+    watchStepOnce = false;
+    // De temps en temps, on demande au joueur de deviner le coup qui va être joué
+    const n = game.history.length;
+    if (setup.watchGuess && n >= 4 && n - (cfg.lastGuessPly ?? -9) >= 4 && Math.random() < 0.35) {
+      watchGuess = { ply: n, uci: null };
+      cfg.lastGuessPly = n;
+      selected = -1;
+      setCoachMessage(L(`À toi de deviner : quel coup vont jouer ${wSide(game.turn)} ? Joue-le sur l'échiquier.`, `Your turn to guess: which move will ${wSide(game.turn)} play? Play it on the board.`), 'happy', settings.voice);
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  // Le joueur a proposé un coup : on le garde, puis l'ordinateur joue le sien
+  function watchSubmitGuess(from, to, promo) {
+    const legal = game.movesFrom(from).find((m) => m.to === to && (!m.promo || m.promo === (promo || 'q')));
+    if (!legal || !watchGuess) return;
+    const probe = new Game(window.Chess.toFen(game.state));
+    const res = probe.play(from, to, promo);
+    watchGuess.uci = window.Chess.toUci(legal);
+    watchGuess.san = res ? res.san : watchGuess.uci;
+    selected = -1;
+    thinking = true;
+    render();
+    ask('move', aiLevel());
+  }
+  // Appelé quand l'ordinateur a joué : compare avec la proposition du joueur
+  function watchCheckGuess(res) {
+    if (!watchGuess || !watchGuess.uci) return;
+    const who = wSideC(colorOf(res.move.piece));
+    const ok = window.Chess.toUci(res.move) === watchGuess.uci;
+    cfg.guessN = (cfg.guessN || 0) + 1;
+    if (ok) {
+      cfg.guessOk = (cfg.guessOk || 0) + 1;
+      reward(3, 5, L('Coup deviné', 'Move guessed'));
+      watchGuessNote = L(`Bravo, tu as trouvé ! ${who} ont bien joué ${res.san}.`, `Well done, you found it! ${who} played ${res.san}.`);
+    } else watchGuessNote = L(`${who} ont joué ${res.san} ; tu proposais ${watchGuess.san}.`, `${who} played ${res.san}; you suggested ${watchGuess.san}.`);
+    watchGuess = null;
+  }
+  function watchSkipGuess() {
+    if (!watchGuess || watchGuess.uci) return;
+    watchGuess = null; selected = -1;
+    render();
+    maybeAiMove();
+  }
+
+  // Commentaire de Maître Sissa sur le coup qui vient d'être joué (seulement les coups qui apprennent quelque chose)
+  function watchComment(res) {
+    const before = game.states[game.states.length - 2], m = res.move;
+    const C = window.Coach, parts = [];
+    if (watchGuessNote) { parts.push(watchGuessNote); watchGuessNote = ''; }
+    const opening = C && C.openingName ? C.openingName(game.uciList()) : '';
+    if (opening && opening !== watchLastOpening) { watchLastOpening = opening; parts.push(L(`Ouverture : ${opening}.`, `Opening: ${opening}.`)); }
+    const who = wSideC(colorOf(m.piece)), ply = game.history.length;
+    const sq = sqName(m.to);
+    let motif = '';
+    try {
+      if (C && C.isFork(before, m)) motif = L(`Fourchette ! ${wCap(wPiece(m.piece))} attaque deux pièces à la fois.`, `Fork! ${wCap(wPiece(m.piece))} attacks two pieces at once.`);
+      else if (C && C.isPin(before, m)) motif = L(`Clouage : ${wPiece(m.piece)} immobilise une pièce adverse devant une pièce plus précieuse.`, `Pin: ${wPiece(m.piece)} freezes an enemy piece in front of a more valuable one.`);
+    } catch { /* motif non reconnu */ }
+    if (m.flag === 'castle') parts.push(L(`${who} roquent : le roi est à l'abri et la tour entre dans le jeu.`, `${who} castle: the king is safe and the rook joins the game.`));
+    else if (m.promo) parts.push(L(`Promotion ! Le pion devient une ${WP_NAME[m.promo.toLowerCase()][0]}.`, `Promotion! The pawn becomes a ${WP_NAME[m.promo.toLowerCase()][1]}.`));
+    else if (m.captured) {
+      parts.push(L(`${wCap(wPiece(m.piece))} prend ${wPiece(m.captured)} en ${sq}.`, `${wCap(wPiece(m.piece))} takes ${wPiece(m.captured)} on ${sq}.`));
+      const bal = C ? Math.round(C.balance(game.state.board, 'w') / 100) : 0;
+      parts.push(bal === 0 ? L('Le matériel est égal.', 'Material is equal.') : L(`${wSideC(bal > 0 ? 'w' : 'b')} ont ${Math.abs(bal)} point${Math.abs(bal) > 1 ? 's' : ''} d'avance en matériel.`, `${wSideC(bal > 0 ? 'w' : 'b')} are ${Math.abs(bal)} point${Math.abs(bal) > 1 ? 's' : ''} up in material.`));
+    } else if (ply <= 14 && 'nb'.includes(m.piece.toLowerCase()) && (m.from >> 3 === 7 || m.from >> 3 === 0)) {
+      parts.push(L(`${wCap(wPiece(m.piece))} se développe en ${sq}.`, `${wCap(wPiece(m.piece))} develops to ${sq}.`));
+    } else if (ply <= 10 && m.piece.toLowerCase() === 'p' && ['d4', 'e4', 'd5', 'e5', 'c4', 'c5'].includes(sq)) {
+      parts.push(L(`${who} prennent le centre avec le pion ${sq}.`, `${who} take the centre with the pawn on ${sq}.`));
+    }
+    if (motif) parts.push(motif);
+    if (result && result.reason === 'mat') parts.push(L(`Échec et mat : ${wSide(colorOf(m.piece))} gagnent !`, `Checkmate: ${wSide(colorOf(m.piece))} win!`));
+    else if (game.inCheck()) parts.push(L(`Échec au roi ${game.turn === 'w' ? 'blanc' : 'noir'}.`, `Check to the ${game.turn === 'w' ? 'white' : 'black'} king.`));
+    if (parts.length) setCoachMessage(parts.join(' '), motif ? 'happy' : '', settings.voice);
+  }
+
+  // Barre de contrôle sous l'échiquier
+  function renderWatchBar() {
+    const bar = $('watch-bar');
+    if (!bar) return;
+    const on = !!(cfg && cfg.watch && !replay && !pz);
+    bar.hidden = !on;
+    if (!on) return;
+    const over = !!result;
+    $('btn-watch-pause').textContent = watchPaused ? L('▶ Reprendre', '▶ Resume') : L('⏸ Pause', '⏸ Pause');
+    $('btn-watch-pause').disabled = over;
+    $('btn-watch-step').hidden = !watchPaused;
+    $('btn-watch-step').disabled = over || thinking || !!watchGuess;
+    bar.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('on', b.dataset.speed === (setup.watchSpeed || 'normal')));
+    $('btn-watch-guess').classList.toggle('on', !!setup.watchGuess);
+    $('btn-watch-guess').setAttribute('aria-pressed', setup.watchGuess ? 'true' : 'false');
+    $('btn-watch-skip').hidden = !(watchGuess && !watchGuess.uci);
+    $('btn-watch-take').disabled = over;
+    $('watch-score').textContent = cfg.guessN ? L(`🎯 ${cfg.guessOk || 0} / ${cfg.guessN} trouvés`, `🎯 ${cfg.guessOk || 0} / ${cfg.guessN} found`) : '';
+  }
+
+  // Le joueur prend la place de l'un des deux ordinateurs ; la partie continue contre l'autre (sans compter pour l'Elo)
+  function watchTakeOver(c) {
+    if (!cfg.watch || result) return;
+    cancelAi(); resetWatch();
+    const lv = c === 'w' ? cfg.levelB : cfg.levelW;
+    cfg = { ...cfg, mode: 'ai', watch: false, fromWatch: true, playerColor: c, level: lv };
+    flipped = c === 'b';
+    $('game-title').textContent = gameTitle(cfg);
+    setCoachMessage(L(`À toi : tu joues ${wSide(c)} contre ${LEVEL_NAMES[lv]}.`, `Over to you: you play ${wSide(c)} against ${LEVEL_NAMES[lv]}.`), 'happy', settings.voice);
+    render(); save();
+    maybeAiMove();
+  }
+
+  $('btn-watch-pause').onclick = () => {
+    watchPaused = !watchPaused;
+    renderWatchBar(); renderStatus();
+    if (!watchPaused && !thinking) maybeAiMove();
+  };
+  $('btn-watch-step').onclick = () => { if (!thinking && !watchGuess) { watchStepOnce = true; maybeAiMove(); } };
+  $('watch-bar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-speed]');
+    if (!b) return;
+    setup.watchSpeed = b.dataset.speed; store.set('setup', setup);
+    renderWatchBar();
+  });
+  $('btn-watch-guess').onclick = () => {
+    setup.watchGuess = !setup.watchGuess; store.set('setup', setup);
+    toast(setup.watchGuess ? L('Devinettes activées : de temps en temps, tu devras trouver le coup suivant.', 'Guessing on: now and then, you will have to find the next move.') : L('Devinettes désactivées.', 'Guessing off.'));
+    if (!setup.watchGuess && watchGuess && !watchGuess.uci) { watchSkipGuess(); return; }
+    renderWatchBar();
+  };
+  $('btn-watch-skip').onclick = watchSkipGuess;
+  $('btn-watch-take').onclick = () => {
+    if (!cfg.watch || result) return;
+    const was = watchPaused;
+    watchPaused = true; renderWatchBar();
+    modal({
+      title: L('Prendre la main', 'Take over'),
+      text: L('Choisis le camp que tu veux jouer. Tu continues la partie contre l’autre ordinateur ; elle ne compte pas pour ton Elo.', 'Pick the side you want to play. You continue the game against the other computer; it does not count for your Elo.'),
+      actions: [
+        { label: L('Jouer les Blancs', 'Play White'), primary: game.turn === 'w', onClick: () => watchTakeOver('w') },
+        { label: L('Jouer les Noirs', 'Play Black'), primary: game.turn === 'b', onClick: () => watchTakeOver('b') },
+        { label: L('Annuler', 'Cancel'), ghost: true, onClick: () => { watchPaused = was; renderWatchBar(); renderStatus(); if (!was && !thinking) maybeAiMove(); } },
+      ],
+    });
+  };
 
   /* ---------- Statistiques ---------- */
   function estimatedElo() {
@@ -3854,7 +4036,8 @@
   }
   function openEditor(fen) {
     edLoad(fen || window.Chess.START_FEN);
-    ed.level = setup.level; ed.mode = setup.mode === 'local' ? 'local' : 'ai';
+    ed.level = setup.level; ed.mode = setup.mode === 'local' ? 'local' : setup.mode === 'watch' ? 'watch' : 'ai';
+    ed.levelW = setup.levelW || 6; ed.levelB = setup.levelB || 6;
     returnTo = 'home';
     renderEditor();
     show('editor');
@@ -3884,7 +4067,11 @@
           <label class="field-label">${L('Roques encore possibles', 'Castling still allowed')}</label>
           <div class="ed-castles">${castleBox('K', L('Blancs O-O', 'White O-O'))}${castleBox('Q', L('Blancs O-O-O', 'White O-O-O'))}${castleBox('k', L('Noirs O-O', 'Black O-O'))}${castleBox('q', L('Noirs O-O-O', 'Black O-O-O'))}</div>
           <label class="field-label">${L('Adversaire', 'Opponent')}</label>
-          ${seg('mode', [['ai', L('Ordinateur', 'Computer')], ['local', L('Deux joueurs', 'Two players')]], ed.mode)}
+          ${seg('mode', [['ai', L('Ordinateur', 'Computer')], ['local', L('Deux joueurs', 'Two players')], ['watch', L('IA contre IA', 'AI vs AI')]], ed.mode)}
+          <div ${ed.mode === 'watch' ? '' : 'hidden'}>
+            ${[['levelW', L('Niveau de l’ordinateur des Blancs', 'White computer level')], ['levelB', L('Niveau de l’ordinateur des Noirs', 'Black computer level')]].map(([k, label]) => `<label class="field-label">${label}</label><select class="profile-name-input" data-ed-level="${k}">${Array.from({ length: MAX_GAME_LEVEL }, (_, i) => i + 1).map((l) => `<option value="${l}" ${l === ed[k] ? 'selected' : ''}>${LEVEL_NAMES[l]} (Elo ${LEVEL_ELO[l]})</option>`).join('')}</select>`).join('')}
+            <p class="level-help">${L('Regarde comment deux ordinateurs jouent cette position.', 'Watch how two computers play this position.')}</p>
+          </div>
           <div ${ed.mode === 'ai' ? '' : 'hidden'}>
             <label class="field-label">${L('Ta couleur', 'Your colour')}</label>
             ${seg('color', [['w', L('Blancs', 'White')], ['b', L('Noirs', 'Black')]], ed.color)}
@@ -3925,6 +4112,10 @@
     }
     renderEditor();
   }
+  $('editor-body').addEventListener('change', (e) => {
+    const k = e.target.dataset && e.target.dataset.edLevel;
+    if (k) ed[k] = Math.min(MAX_GAME_LEVEL, Math.max(1, Number(e.target.value) || 6));
+  });
   $('editor-body').addEventListener('click', (e) => {
     const cell = e.target.closest('#ed-board [data-sq]');
     if (cell) return edTap(Number(cell.dataset.sq));
@@ -3946,6 +4137,7 @@
       if (edError()) return;
       const fen = edFen();
       store.set('editorFen', fen);
+      if (ed.mode === 'watch') return startGame({ mode: 'local', watch: true, playerColor: 'w', level: ed.levelW, levelW: ed.levelW, levelB: ed.levelB, fen }, [], null, ed.flip);
       startGame({ mode: ed.mode, playerColor: ed.mode === 'local' ? 'w' : ed.color, level: ed.level, fen }, [], null, ed.mode === 'local' ? ed.flip : ed.color === 'b');
     }
   });
@@ -8186,18 +8378,65 @@
     }).then((r) => { if (my === bilanId && !$('modal').hidden) renderBilan(snap, r); })
       .catch(() => { if (my === bilanId) { closeModal(); toast(L("L'analyse n'a pas pu être lancée sur cet appareil.", 'The analysis could not start on this device.')); } });
   }
+  // Courbe de l'avantage (point de vue des Blancs) : le blanc monte quand les Blancs mènent ; points rouges = moments décisifs
+  function evalCurveSvg(ev, dots = []) {
+    if (!ev || ev.length < 3) return '';
+    const W = 300, H = 90, n = ev.length - 1, cl = (v) => Math.max(-800, Math.min(800, v));
+    const x = (i) => (i / n) * W, y = (v) => H / 2 - (cl(v) / 800) * (H / 2 - 4);
+    const pts = ev.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const area = `0,${H} ${pts} ${W},${H}`;
+    const marks = dots.filter((i) => i <= n).map((i) => `<circle class="dot" cx="${x(i).toFixed(1)}" cy="${y(ev[i]).toFixed(1)}" r="4"/>`).join('');
+    return `<p><b>${L('Courbe de l’avantage', 'Advantage graph')}</b> <span class="level-help">${L('(en haut : les Blancs mènent, en bas : les Noirs)', '(top: White is better, bottom: Black)')}</span></p><svg class="bilan-curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${L('Courbe de l’avantage', 'Advantage graph')}"><polygon class="wa" points="${area}"/><line class="mid" x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}"/>${marks}</svg>`;
+  }
+  // Explication courte d'un moment décisif : la réponse que le coup permettait, ou l'occasion manquée
+  function watchMomentText(fen0, moves, t) {
+    try {
+      const g = new Game(fen0);
+      for (let k = 0; k < t.i; k++) g.playUci(moves[k]);
+      const fen = window.Chess.toFen(g.state);
+      const ex = window.Coach && window.Coach.explainError(fen, moves[t.i], t.best);
+      if (!ex) return '';
+      if (ex.kind === 'allowed' && ex.punish) {
+        g.playUci(moves[t.i]);
+        const r = g.playUci(ex.punish);
+        return L(`Ce coup permettait la réponse ${r ? r.san : ex.punish}, qui fait mal.`, `This move allowed the reply ${r ? r.san : ex.punish}, which hurts.`);
+      }
+      return '';
+    } catch { return ''; }
+  }
   function renderBilan(snap, r) {
     const local = snap.cfg.mode === 'local', me = snap.cfg.playerColor;
     const mine = [];
     r.marks.forEach((m, i) => { if (isSevere(m) && (local || (i % 2 ? 'b' : 'w') === me)) mine.push({ i, cls: m[0], loss: m[1], best: m[2] }); });
-    const top = mine.slice().sort((a, b) => b.loss - a.loss).slice(0, 3).sort((a, b) => a.i - b.i);
+    let top = mine.slice().sort((a, b) => b.loss - a.loss).slice(0, 3).sort((a, b) => a.i - b.i);
+    // IA contre IA : les plus gros tournants de la partie, même s'ils ne sont « que » des imprécisions
+    // (on mesure la chute de l'évaluation pour le camp qui joue ; un coup moins fort dans une position déjà gagnée ne compte pas)
+    if (snap.cfg.watch) {
+      const cl = (v) => Math.max(-800, Math.min(800, v || 0));
+      top = r.marks.map((m, i) => {
+        const sg = i % 2 ? -1 : 1, before = sg * cl(r.ev[i]), after = sg * cl(r.ev[i + 1]);
+        return { i, cls: m[0], loss: m[1], best: m[2], drop: before - after, after };
+      }).filter((m) => m.drop >= 100 && m.after < 400 && m.best && m.best !== snap.moves[m.i]).sort((a, b) => b.drop - a.drop).slice(0, 3).sort((a, b) => a.i - b.i);
+    }
     const sans = []; { const g = new Game(snap.cfg.fen || window.Chess.START_FEN); for (const u of snap.moves) { const x = g.playUci(u); if (!x) break; sans.push(x.san); } }
     const num = (i) => `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'}`;
     const acc = (c) => (r.accuracy[c] == null ? '–' : `${r.accuracy[c]} %`);
     let html = '';
     if (r.opening) html += `<p><b>${L('Ouverture :', 'Opening:')}</b> ${escHtml(r.opening)}</p>`;
     html += local ? `<p><b>${L('Précision :', 'Accuracy:')}</b> ${L('Blancs', 'White')} ${acc('w')} · ${L('Noirs', 'Black')} ${acc('b')}</p>` : `<p><b>${L('Précision :', 'Accuracy:')}</b> ${L('toi', 'you')} ${acc(me)} · ${L('adversaire', 'opponent')} ${acc(me === 'w' ? 'b' : 'w')}</p>`;
-    if (top.length) {
+    html += evalCurveSvg(r.ev, top.map((t) => t.i + 1));
+    if (snap.cfg.watch) {
+      // IA contre IA : les moments décisifs des deux camps, expliqués
+      const fen0 = snap.cfg.fen || window.Chess.START_FEN;
+      if (top.length) {
+        html += `<p><b>${L(top.length > 1 ? `Les ${top.length} moments décisifs :` : 'Le moment décisif :', top.length > 1 ? `The ${top.length} turning points:` : 'The turning point:')}</b></p><ul class="bilan-moments">` + top.map((t) => {
+          const best = sanOfBest(fen0, snap.moves, t.i, t.best);
+          const side = t.i % 2 ? L('Noirs', 'Black') : L('Blancs', 'White');
+          const ev = (v) => { const x = Math.max(-15, Math.min(15, (v || 0) / 100)); return `${x > 0 ? '+' : x < 0 ? '−' : ''}${NUM(Math.abs(Math.round(x * 10) / 10))}`; };
+          return `<li>${L('Coup', 'Move')} ${num(t.i)} ${escHtml(sans[t.i])}${REVIEW_SIGN[t.cls]} (${side}) — ${L('meilleur :', 'best:')} ${escHtml(best)}. ${L('L’évaluation passe de', 'The evaluation goes from')} ${ev(r.ev[t.i])} ${L('à', 'to')} ${ev(r.ev[t.i + 1])}. ${escHtml(watchMomentText(fen0, snap.moves, t))}</li>`;
+        }).join('') + '</ul>';
+      } else html += L('<p>Aucune grosse erreur des deux côtés : une partie très propre.</p>', '<p>No big mistake on either side: a very clean game.</p>');
+    } else if (top.length) {
       html += `<p><b>${L(`Tes ${top.length > 1 ? `${top.length} principales erreurs` : 'principale erreur'} :`, `Your ${top.length > 1 ? `${top.length} main mistakes` : 'main mistake'}:`)}</b></p><ul>` + top.map((t) => {
         const best = sanOfBest(snap.cfg.fen || window.Chess.START_FEN, snap.moves, t.i, t.best);
         return `<li>${L('Coup', 'Move')} ${num(t.i)} ${escHtml(sans[t.i])}${REVIEW_SIGN[t.cls]} — ${L('meilleur :', 'best:')} ${escHtml(best)} (${L('perte', 'loss')} ≈ ${NUM(t.loss / 100)})</li>`;

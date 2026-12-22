@@ -32,6 +32,7 @@
   }
 
   function commit(from, to, promo) {
+    if (cfg.watch && watchGuess && !watchGuess.uci) { watchSubmitGuess(from, to, promo); return; }
     if (!pz && cfg.mode === 'coach' && !result && !judging && colorOf(game.state.board[from]) === cfg.playerColor && window.Coach) { judgeThenPlay(from, to, promo); return; }
     playMove(from, to, promo);
   }
@@ -88,6 +89,7 @@
       else sounds.move();
     }
     if (cfg.mode === 'coach' && !result) coachGameCommentary(res, insight);
+    if (cfg.watch) { watchCheckGuess(res); watchComment(res); }
     if (cfg.mode === 'online' && colorOf(res.move.piece) === cfg.playerColor) {
       const uci = window.Chess.toUci(res.move), ply = game.history.length - 1;
       if (isDeferred() && settings.autoConfirm === false && !result) { pendingMove = { uci, ply, san: res.san || uci }; renderConfirm(); }
@@ -151,6 +153,8 @@
         onlineReward(outcome, !!g.tournamentId);
         updateGrade(outcome, cfg.playerColor === 'w' ? g.black : g.white);
       }
+    } else if (cfg.fromWatch) {
+      // partie reprise en main depuis IA contre IA : ne compte pas
     } else if (cfg.mode !== 'local' && cfg.fen) {
       // position libre ou finale contre l'ordinateur : comptée aussi pour l'Elo (seules les parties à deux sur un appareil ne comptent pas)
       updatePlayerRating(LEVEL_ELO[cfg.level] || 600, outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0, 32, 'games');
@@ -180,7 +184,7 @@
       ? { white: onlineGame.whiteName, black: onlineGame.blackName }
       : sideNames(cfg);
     // L'analyse démarre tout de suite : le bilan est souvent prêt quand on l'ouvre
-    if (cfg.mode !== 'local' && cfg.mode !== 'online' && snap.moves.length >= 8) requestReview(cfg.fen || window.Chess.START_FEN, snap.moves).catch(() => {});
+    if ((cfg.watch || (cfg.mode !== 'local' && cfg.mode !== 'online')) && snap.moves.length >= 8) requestReview(cfg.fen || window.Chess.START_FEN, snap.moves).catch(() => {});
     if (cfg.mode === 'local' && !replay) {
       const local = store.get('localArchive', []);
       local.push({ id: Date.now(), mode: 'local', fen: cfg.fen || undefined, moves: game.uciList(), result: result.result, reason: result.reason });
@@ -304,6 +308,7 @@
   const aiLevel = () => (cfg.watch ? (game.turn === 'w' ? cfg.levelW : cfg.levelB) : cfg.level);
   function maybeAiMove() {
     if (!game || result || (cfg.mode === 'local' && !cfg.watch) || cfg.mode === 'online') return;
+    if (cfg.watch && (thinking || watchHold())) return;
     if (cfg.aiClock && localClockState && localClockState.waitingManual) return;
     // pendant que le joueur réfléchit, le moteur Stockfish se charge déjà (le premier chargement est long)
     if (!cfg.watch && game.turn === cfg.playerColor) { if (usesSf(cfg.level)) try { getSf(); } catch { /* repli sur l'IA maison */ } return; }
@@ -316,7 +321,7 @@
       if (!thinking) return;
       // En partie coachée, le coach finit de parler avant de jouer
       if (cfg.mode === 'coach' && speechBusy()) { setTimeout(launch, 200); return; }
-      const book = championBookMove();
+      const book = cfg.watch ? null : championBookMove();
       if (book) {
         const res = game.playUci(book);
         if (res) { thinking = false; afterMove(res); return; }
@@ -324,7 +329,7 @@
       ask('move', aiLevel());
     };
     // IA contre IA : un temps d'arrêt entre les coups pour qu'on puisse suivre la partie
-    setTimeout(launch, cfg.watch ? 700 : Math.max(250, busy + 150));
+    setTimeout(launch, cfg.watch ? watchDelay() : Math.max(250, busy + 150));
   }
   // Coup tiré du répertoire d'ouvertures du champion adversaire (suites UCI dont le début correspond à la partie)
   function championBookMove() {
