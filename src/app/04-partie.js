@@ -3,7 +3,15 @@
     document.querySelectorAll('.segmented').forEach((seg) => {
       seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.value === setup[seg.dataset.name]));
     });
-    $('ai-options').hidden = setup.mode === 'local' || setup.mode === 'local-clock';
+    $('ai-options').hidden = setup.mode === 'local' || setup.mode === 'local-clock' || setup.mode === 'watch';
+    // IA contre IA : un niveau pour chaque ordinateur, tous ouverts
+    $('watch-options').hidden = setup.mode !== 'watch';
+    for (const [id, key] of [['watch-white', 'levelW'], ['watch-black', 'levelB']]) {
+      const sel = $(id);
+      if (!sel.options.length) for (let l = 1; l <= MAX_GAME_LEVEL; l++) { const o = document.createElement('option'); o.value = String(l); o.textContent = `${LEVEL_NAMES[l]} (Elo ${LEVEL_ELO[l]})`; sel.appendChild(o); }
+      if (!(setup[key] >= 1 && setup[key] <= MAX_GAME_LEVEL)) setup[key] = 6;
+      sel.value = String(setup[key]);
+    }
     const clockSelect = $('local-clock-duration');
     if (!clockSelect.options.length) for (const minute of CLOCK_DURATIONS) {
       const option = document.createElement('option'); option.value = String(minute); option.textContent = `${minute} ${L('minute', 'minute')}${minute > 1 ? L('s', 's') : ''}`; clockSelect.appendChild(option);
@@ -37,6 +45,7 @@
       setup[seg.dataset.name] = b.dataset.value; renderSetup();
     });
   });
+  for (const [id, key] of [['watch-white', 'levelW'], ['watch-black', 'levelB']]) $(id).addEventListener('change', (e) => { setup[key] = Math.min(MAX_GAME_LEVEL, Math.max(1, Number(e.target.value) || 6)); store.set('setup', setup); });
   $('local-clock-duration').addEventListener('change', (event) => { setup.clockMinutes = CLOCK_DURATIONS.includes(Number(event.target.value)) ? Number(event.target.value) : 10; store.set('setup', setup); });
   $('level-grid').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-level]'); if (!b || b.disabled) return;
@@ -69,7 +78,7 @@
     flipped = flip !== undefined ? flip : conf.mode !== 'local' && conf.playerColor === 'b';
     selected = -1; hint = null; animateNext = false;
     const drillOf = conf.drill && window.TRAINER && window.TRAINER.ENDGAMES.find((x) => x.id === conf.drill);
-    $('game-title').textContent = conf.mode === 'online' ? (conf.online.tournament ? `${conf.online.tournament} · ${L('ronde', 'round')} ${conf.online.round}` : `${L('En ligne', 'Online')} · ${TC_LABELS[conf.online.tc] || ''}`) : (conf.kid ? L('Partie enfant · ', 'Kids game · ') : drillOf ? `${drillOf.name} · ` : conf.fen ? L('Position libre · ', 'Custom position · ') : '') + (conf.mode === 'local' ? (conf.localClock ? `${L('Deux joueurs avec pendule', 'Two players with clock')} · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : L('Deux joueurs', 'Two players')) : conf.mode === 'coach' ? `${conf.champion && champById(conf.champion) ? L(`Face à ${champShort(champById(conf.champion))}`, `Against ${champShort(champById(conf.champion))}`) : L('Partie coachée', 'Coached game')} · ${LEVEL_NAMES[conf.level]}` : `${LEVEL_NAMES[conf.level]} (Elo ${LEVEL_ELO[conf.level]})${conf.aiClock ? ` · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : ''}`);
+    $('game-title').textContent = conf.mode === 'online' ? (conf.online.tournament ? `${conf.online.tournament} · ${L('ronde', 'round')} ${conf.online.round}` : `${L('En ligne', 'Online')} · ${TC_LABELS[conf.online.tc] || ''}`) : (conf.kid ? L('Partie enfant · ', 'Kids game · ') : drillOf ? `${drillOf.name} · ` : conf.fen ? L('Position libre · ', 'Custom position · ') : '') + (conf.mode === 'local' ? conf.watch ? `${L('IA contre IA', 'AI vs AI')} · ${LEVEL_NAMES[conf.levelW]} – ${LEVEL_NAMES[conf.levelB]}` : (conf.localClock ? `${L('Deux joueurs avec pendule', 'Two players with clock')} · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : L('Deux joueurs', 'Two players')) : conf.mode === 'coach' ? `${conf.champion && champById(conf.champion) ? L(`Face à ${champShort(champById(conf.champion))}`, `Against ${champShort(champById(conf.champion))}`) : L('Partie coachée', 'Coached game')} · ${LEVEL_NAMES[conf.level]}` : `${LEVEL_NAMES[conf.level]} (Elo ${LEVEL_ELO[conf.level]})${conf.aiClock ? ` · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : ''}`);
     show('game');
     if (entryLastMove && entryPrefixValid) {
       if (b3d) {
@@ -108,7 +117,7 @@
     store.set('game', { cfg, moves: game.uciList(), result, flipped, terrain: currentTerrain, weather: currentWeather });
   }
 
-  const isHumanTurn = () => cfg.mode === 'local' || game.turn === cfg.playerColor;
+  const isHumanTurn = () => (cfg.mode === 'local' ? !cfg.watch : game.turn === cfg.playerColor);
   // Une animation 3D (déplacement, duel, technique de prise ou de mat) doit finir avant tout nouveau mouvement
   const animBusy = () => !!(b3d && b3d.busyLeftMs() > 0);
   const canInteract = (ignoreAnim = false) => (replay ? false : !ignoreAnim && animBusy() ? false : pz ? !!(pz.item && pz.item.line) && !pz.done && !pz.locked : !result && !thinking && !judging && !(cfg.mode === 'coach' && speechBusy()) && isHumanTurn() && !(localClockState && localClockState.mode === 'manual' && localClockState.active !== game.turn));
@@ -315,7 +324,7 @@
   function renderBoard() {
     const el = $('board');
     // Partie à deux joueurs sur le même appareil posé à plat (jamais pendant un problème, une leçon ou un replay) : les pièces du joueur d'en face sont retournées vers lui
-    const faceToFace = !!(cfg && cfg.mode === 'local' && !replay && !pz);
+    const faceToFace = !!(cfg && cfg.mode === 'local' && !cfg.watch && !replay && !pz);
     for (const board of [el, $('minimap')]) { board.classList.toggle('face-to-face', faceToFace); board.dataset.top = flipped ? 'w' : 'b'; }
     if (b3d) b3d.faceToFace = faceToFace; // icônes du plateau 3D (les pièces 3D ne changent pas)
     if (!minimapMove && !minimapResize) placeMinimap();
@@ -617,6 +626,7 @@
       if (replay && (c === 'w' ? replay.white : replay.black)) return c === 'w' ? replay.white : replay.black;
       if (cfg.mode === 'local') {
         const side = c === 'w' ? L('Blancs', 'White') : L('Noirs', 'Black');
+        if (cfg.watch) { const lv = c === 'w' ? cfg.levelW : cfg.levelB; return `${side} · ${LEVEL_NAMES[lv]} (${LEVEL_ELO[lv]})`; }
         return side;
       }
       if (cfg.mode === 'online' && onlineGame) {
@@ -665,7 +675,7 @@
     const st = $('status');
     st.classList.remove('alert');
     if (result) { st.textContent = `${REASONS[result.reason]} · ${resultText()}`; return; }
-    if (thinking) { st.textContent = L("L'ordinateur réfléchit…", 'The computer is thinking…'); return; }
+    if (thinking) { st.textContent = cfg.watch ? (game.turn === 'w' ? L('Les Blancs réfléchissent…', 'White is thinking…') : L('Les Noirs réfléchissent…', 'Black is thinking…')) : L("L'ordinateur réfléchit…", 'The computer is thinking…'); return; }
     const side = game.turn === 'w' ? L('Blancs', 'White') : L('Noirs', 'Black');
     if (game.inCheck()) { st.textContent = L('Échec !', 'Check!'); st.classList.add('alert'); return; }
     if (hasGameClock(cfg) && localClockState && localClockState.mode === 'manual' && localClockState.waitingManual) {
@@ -686,7 +696,7 @@
     // parties rapides (à la pendule) : pas de reprise de coup
     const rapid = (cfg.mode === 'online' && !isDeferred()) || hasGameClock(cfg);
     $('btn-undo').hidden = rapid;
-    $('btn-undo').disabled = rapid || !!result || plies === 0 || !!pendingMove || (cfg.mode === 'online' ? myPlies === 0 : cfg.mode !== 'local' && plies < (cfg.playerColor === 'w' ? 1 : 2));
+    $('btn-undo').disabled = rapid || !!cfg.watch || !!result || plies === 0 || !!pendingMove || (cfg.mode === 'online' ? myPlies === 0 : cfg.mode !== 'local' && plies < (cfg.playerColor === 'w' ? 1 : 2));
     $('btn-draw').hidden = !humanVsHuman();
     $('btn-draw').disabled = !!result || plies < 2;
     renderConfirm();

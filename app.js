@@ -68,7 +68,7 @@
   // Appareil modeste (peu de mémoire ou de cœurs) : 3D allégée par défaut
   const weakDevice = !!((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
   const settings = Object.assign({ anim: 'full', boardView: 'both', theme: 'foret', colorTheme: 'dark', showMoves: true, coords: true, sound: true, autoQueen: false, voice: true, coachEnabled: true, lite: weakDevice }, store.get('settings', {}));
-  const setup = Object.assign({ mode: 'ai', color: 'w', level: 1, clockMinutes: 10, clockMode: 'auto' }, store.get('setup', {}));
+  const setup = Object.assign({ mode: 'ai', color: 'w', level: 1, clockMinutes: 10, clockMode: 'auto', levelW: 6, levelB: 6 }, store.get('setup', {}));
   const CLOCK_DURATIONS = [1, 3, 5, 10, 15, 20];
   // Ancien réglage sur 5 niveaux : on repart du niveau débloqué
   if (!store.get('unlocked', 0)) { store.del('stats'); store.set('unlocked', 1); setup.level = 1; }
@@ -673,7 +673,15 @@
     document.querySelectorAll('.segmented').forEach((seg) => {
       seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.value === setup[seg.dataset.name]));
     });
-    $('ai-options').hidden = setup.mode === 'local' || setup.mode === 'local-clock';
+    $('ai-options').hidden = setup.mode === 'local' || setup.mode === 'local-clock' || setup.mode === 'watch';
+    // IA contre IA : un niveau pour chaque ordinateur, tous ouverts
+    $('watch-options').hidden = setup.mode !== 'watch';
+    for (const [id, key] of [['watch-white', 'levelW'], ['watch-black', 'levelB']]) {
+      const sel = $(id);
+      if (!sel.options.length) for (let l = 1; l <= MAX_GAME_LEVEL; l++) { const o = document.createElement('option'); o.value = String(l); o.textContent = `${LEVEL_NAMES[l]} (Elo ${LEVEL_ELO[l]})`; sel.appendChild(o); }
+      if (!(setup[key] >= 1 && setup[key] <= MAX_GAME_LEVEL)) setup[key] = 6;
+      sel.value = String(setup[key]);
+    }
     const clockSelect = $('local-clock-duration');
     if (!clockSelect.options.length) for (const minute of CLOCK_DURATIONS) {
       const option = document.createElement('option'); option.value = String(minute); option.textContent = `${minute} ${L('minute', 'minute')}${minute > 1 ? L('s', 's') : ''}`; clockSelect.appendChild(option);
@@ -707,6 +715,7 @@
       setup[seg.dataset.name] = b.dataset.value; renderSetup();
     });
   });
+  for (const [id, key] of [['watch-white', 'levelW'], ['watch-black', 'levelB']]) $(id).addEventListener('change', (e) => { setup[key] = Math.min(MAX_GAME_LEVEL, Math.max(1, Number(e.target.value) || 6)); store.set('setup', setup); });
   $('local-clock-duration').addEventListener('change', (event) => { setup.clockMinutes = CLOCK_DURATIONS.includes(Number(event.target.value)) ? Number(event.target.value) : 10; store.set('setup', setup); });
   $('level-grid').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-level]'); if (!b || b.disabled) return;
@@ -739,7 +748,7 @@
     flipped = flip !== undefined ? flip : conf.mode !== 'local' && conf.playerColor === 'b';
     selected = -1; hint = null; animateNext = false;
     const drillOf = conf.drill && window.TRAINER && window.TRAINER.ENDGAMES.find((x) => x.id === conf.drill);
-    $('game-title').textContent = conf.mode === 'online' ? (conf.online.tournament ? `${conf.online.tournament} · ${L('ronde', 'round')} ${conf.online.round}` : `${L('En ligne', 'Online')} · ${TC_LABELS[conf.online.tc] || ''}`) : (conf.kid ? L('Partie enfant · ', 'Kids game · ') : drillOf ? `${drillOf.name} · ` : conf.fen ? L('Position libre · ', 'Custom position · ') : '') + (conf.mode === 'local' ? (conf.localClock ? `${L('Deux joueurs avec pendule', 'Two players with clock')} · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : L('Deux joueurs', 'Two players')) : conf.mode === 'coach' ? `${conf.champion && champById(conf.champion) ? L(`Face à ${champShort(champById(conf.champion))}`, `Against ${champShort(champById(conf.champion))}`) : L('Partie coachée', 'Coached game')} · ${LEVEL_NAMES[conf.level]}` : `${LEVEL_NAMES[conf.level]} (Elo ${LEVEL_ELO[conf.level]})${conf.aiClock ? ` · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : ''}`);
+    $('game-title').textContent = conf.mode === 'online' ? (conf.online.tournament ? `${conf.online.tournament} · ${L('ronde', 'round')} ${conf.online.round}` : `${L('En ligne', 'Online')} · ${TC_LABELS[conf.online.tc] || ''}`) : (conf.kid ? L('Partie enfant · ', 'Kids game · ') : drillOf ? `${drillOf.name} · ` : conf.fen ? L('Position libre · ', 'Custom position · ') : '') + (conf.mode === 'local' ? conf.watch ? `${L('IA contre IA', 'AI vs AI')} · ${LEVEL_NAMES[conf.levelW]} – ${LEVEL_NAMES[conf.levelB]}` : (conf.localClock ? `${L('Deux joueurs avec pendule', 'Two players with clock')} · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : L('Deux joueurs', 'Two players')) : conf.mode === 'coach' ? `${conf.champion && champById(conf.champion) ? L(`Face à ${champShort(champById(conf.champion))}`, `Against ${champShort(champById(conf.champion))}`) : L('Partie coachée', 'Coached game')} · ${LEVEL_NAMES[conf.level]}` : `${LEVEL_NAMES[conf.level]} (Elo ${LEVEL_ELO[conf.level]})${conf.aiClock ? ` · ${conf.clockMinutes} min · ${conf.clockMode === 'manual' ? L('manuelle', 'manual') : L('auto', 'automatic')}` : ''}`);
     show('game');
     if (entryLastMove && entryPrefixValid) {
       if (b3d) {
@@ -778,7 +787,7 @@
     store.set('game', { cfg, moves: game.uciList(), result, flipped, terrain: currentTerrain, weather: currentWeather });
   }
 
-  const isHumanTurn = () => cfg.mode === 'local' || game.turn === cfg.playerColor;
+  const isHumanTurn = () => (cfg.mode === 'local' ? !cfg.watch : game.turn === cfg.playerColor);
   // Une animation 3D (déplacement, duel, technique de prise ou de mat) doit finir avant tout nouveau mouvement
   const animBusy = () => !!(b3d && b3d.busyLeftMs() > 0);
   const canInteract = (ignoreAnim = false) => (replay ? false : !ignoreAnim && animBusy() ? false : pz ? !!(pz.item && pz.item.line) && !pz.done && !pz.locked : !result && !thinking && !judging && !(cfg.mode === 'coach' && speechBusy()) && isHumanTurn() && !(localClockState && localClockState.mode === 'manual' && localClockState.active !== game.turn));
@@ -985,7 +994,7 @@
   function renderBoard() {
     const el = $('board');
     // Partie à deux joueurs sur le même appareil posé à plat (jamais pendant un problème, une leçon ou un replay) : les pièces du joueur d'en face sont retournées vers lui
-    const faceToFace = !!(cfg && cfg.mode === 'local' && !replay && !pz);
+    const faceToFace = !!(cfg && cfg.mode === 'local' && !cfg.watch && !replay && !pz);
     for (const board of [el, $('minimap')]) { board.classList.toggle('face-to-face', faceToFace); board.dataset.top = flipped ? 'w' : 'b'; }
     if (b3d) b3d.faceToFace = faceToFace; // icônes du plateau 3D (les pièces 3D ne changent pas)
     if (!minimapMove && !minimapResize) placeMinimap();
@@ -1287,6 +1296,7 @@
       if (replay && (c === 'w' ? replay.white : replay.black)) return c === 'w' ? replay.white : replay.black;
       if (cfg.mode === 'local') {
         const side = c === 'w' ? L('Blancs', 'White') : L('Noirs', 'Black');
+        if (cfg.watch) { const lv = c === 'w' ? cfg.levelW : cfg.levelB; return `${side} · ${LEVEL_NAMES[lv]} (${LEVEL_ELO[lv]})`; }
         return side;
       }
       if (cfg.mode === 'online' && onlineGame) {
@@ -1335,7 +1345,7 @@
     const st = $('status');
     st.classList.remove('alert');
     if (result) { st.textContent = `${REASONS[result.reason]} · ${resultText()}`; return; }
-    if (thinking) { st.textContent = L("L'ordinateur réfléchit…", 'The computer is thinking…'); return; }
+    if (thinking) { st.textContent = cfg.watch ? (game.turn === 'w' ? L('Les Blancs réfléchissent…', 'White is thinking…') : L('Les Noirs réfléchissent…', 'Black is thinking…')) : L("L'ordinateur réfléchit…", 'The computer is thinking…'); return; }
     const side = game.turn === 'w' ? L('Blancs', 'White') : L('Noirs', 'Black');
     if (game.inCheck()) { st.textContent = L('Échec !', 'Check!'); st.classList.add('alert'); return; }
     if (hasGameClock(cfg) && localClockState && localClockState.mode === 'manual' && localClockState.waitingManual) {
@@ -1356,7 +1366,7 @@
     // parties rapides (à la pendule) : pas de reprise de coup
     const rapid = (cfg.mode === 'online' && !isDeferred()) || hasGameClock(cfg);
     $('btn-undo').hidden = rapid;
-    $('btn-undo').disabled = rapid || !!result || plies === 0 || !!pendingMove || (cfg.mode === 'online' ? myPlies === 0 : cfg.mode !== 'local' && plies < (cfg.playerColor === 'w' ? 1 : 2));
+    $('btn-undo').disabled = rapid || !!cfg.watch || !!result || plies === 0 || !!pendingMove || (cfg.mode === 'online' ? myPlies === 0 : cfg.mode !== 'local' && plies < (cfg.playerColor === 'w' ? 1 : 2));
     $('btn-draw').hidden = !humanVsHuman();
     $('btn-draw').disabled = !!result || plies < 2;
     renderConfirm();
@@ -1603,7 +1613,7 @@
         onAiMessage({ data: { id: sfCur, move: line.split(' ')[1] } }); // un coup périmé est ignoré (id différent)
         if (sfNext) { const run = sfNext; sfNext = null; run(); }
       };
-      sfw.onerror = () => { sfFailed = true; sfw = null; if (pending && pending.sf) { const k = pending.kind; pending = null; ask(k, cfg.level); } };
+      sfw.onerror = () => { sfFailed = true; sfw = null; if (pending && pending.sf) { const k = pending.kind; pending = null; ask(k, aiLevel()); } };
       sfw.postMessage('uci');
       sfw.postMessage('setoption name UCI_LimitStrength value true');
     }
@@ -1676,11 +1686,13 @@
     };
     playNow();
   }
+  // niveau de l'ordinateur qui doit jouer (en IA contre IA, chaque camp a le sien)
+  const aiLevel = () => (cfg.watch ? (game.turn === 'w' ? cfg.levelW : cfg.levelB) : cfg.level);
   function maybeAiMove() {
-    if (!game || result || cfg.mode === 'local' || cfg.mode === 'online') return;
+    if (!game || result || (cfg.mode === 'local' && !cfg.watch) || cfg.mode === 'online') return;
     if (cfg.aiClock && localClockState && localClockState.waitingManual) return;
     // pendant que le joueur réfléchit, le moteur Stockfish se charge déjà (le premier chargement est long)
-    if (game.turn === cfg.playerColor) { if (usesSf(cfg.level)) try { getSf(); } catch { /* repli sur l'IA maison */ } return; }
+    if (!cfg.watch && game.turn === cfg.playerColor) { if (usesSf(cfg.level)) try { getSf(); } catch { /* repli sur l'IA maison */ } return; }
     thinking = true;
     renderStatus(); renderActions();
     // L'ordinateur réfléchit pendant l'animation du coup du joueur (au lieu d'attendre qu'elle finisse) ;
@@ -1695,9 +1707,10 @@
         const res = game.playUci(book);
         if (res) { thinking = false; afterMove(res); return; }
       }
-      ask('move', cfg.level);
+      ask('move', aiLevel());
     };
-    setTimeout(launch, Math.max(250, busy + 150));
+    // IA contre IA : un temps d'arrêt entre les coups pour qu'on puisse suivre la partie
+    setTimeout(launch, cfg.watch ? 700 : Math.max(250, busy + 150));
   }
   // Coup tiré du répertoire d'ouvertures du champion adversaire (suites UCI dont le début correspond à la partie)
   function championBookMove() {
@@ -3812,6 +3825,7 @@
   $('btn-start').onclick = () => {
     store.set('setup', setup);
     if (setup.mode === 'local-clock') startGame({ mode: 'local', playerColor: 'w', level: 1, localClock: true, clockMinutes: Number(setup.clockMinutes) || 10, clockMode: setup.clockMode === 'manual' ? 'manual' : 'auto' }, [], null, false);
+    else if (setup.mode === 'watch') startGame({ mode: 'local', watch: true, playerColor: 'w', level: setup.levelW, levelW: setup.levelW, levelB: setup.levelB }, [], null, false);
     else if (setup.mode === 'ai-clock') startGame({ mode: 'ai', playerColor: randomColor(), level: setup.level, aiClock: true, clockMinutes: CLOCK_DURATIONS.includes(Number(setup.clockMinutes)) ? Number(setup.clockMinutes) : 10, clockMode: setup.clockMode === 'manual' ? 'manual' : 'auto' });
     else startGame({ mode: setup.mode, playerColor: setup.mode === 'local' ? 'w' : randomColor(), level: setup.level }, [], null, setup.mode === 'local' ? false : undefined);
   };
@@ -6906,7 +6920,7 @@
     const saved = store.get('game', null);
     if (saved && saved.cfg && !saved.result && saved.cfg.mode !== 'online' && (saved.moves || []).length) {
       const c = saved.cfg, n = Math.ceil((saved.moves || []).length / 2);
-      const who = c.mode === 'local' ? L('Partie à deux joueurs', 'Two-player game') : c.mode === 'coach' ? L('Partie avec Maître Sissa', 'Game with Master Sissa') : `${L('Contre', 'Against')} ${sideNames(c)[c.playerColor === 'w' ? 'black' : 'white']}`;
+      const who = c.mode === 'local' ? c.watch ? L('IA contre IA', 'AI vs AI') : L('Partie à deux joueurs', 'Two-player game') : c.mode === 'coach' ? L('Partie avec Maître Sissa', 'Game with Master Sissa') : `${L('Contre', 'Against')} ${sideNames(c)[c.playerColor === 'w' ? 'black' : 'white']}`;
       card('♟️', who, `${c.fen ? L('Position libre · ', 'Custom position · ') : ''}${L(`${n} coup${n > 1 ? 's' : ''} joué${n > 1 ? 's' : ''}`, `${n} move${n === 1 ? '' : 's'} played`)}`, 'game', true);
     }
     // parties en ligne et de tournoi
@@ -8076,6 +8090,7 @@
   const pad2 = (x) => String(x).padStart(2, '0');
   const pgnDate = (id) => { const d = new Date(id); return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`; };
   const sideNames = (c) => {
+    if (c.mode === 'local' && c.watch) return { white: `${L('Ordinateur', 'Computer')} ${LEVEL_NAMES[c.levelW] || ''}`.trim(), black: `${L('Ordinateur', 'Computer')} ${LEVEL_NAMES[c.levelB] || ''}`.trim() };
     if (c.mode === 'local') return { white: L('Joueur 1', 'Player 1'), black: L('Joueur 2', 'Player 2') };
     const champ = c.champion && champById(c.champion);
     const ai = champ ? champ.name : c.mode === 'coach' ? L('Maître Sissa', 'Master Sissa') : `${L('Ordinateur', 'Computer')} ${LEVEL_NAMES[c.level] || ''}`.trim();

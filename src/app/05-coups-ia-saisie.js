@@ -227,7 +227,7 @@
         onAiMessage({ data: { id: sfCur, move: line.split(' ')[1] } }); // un coup périmé est ignoré (id différent)
         if (sfNext) { const run = sfNext; sfNext = null; run(); }
       };
-      sfw.onerror = () => { sfFailed = true; sfw = null; if (pending && pending.sf) { const k = pending.kind; pending = null; ask(k, cfg.level); } };
+      sfw.onerror = () => { sfFailed = true; sfw = null; if (pending && pending.sf) { const k = pending.kind; pending = null; ask(k, aiLevel()); } };
       sfw.postMessage('uci');
       sfw.postMessage('setoption name UCI_LimitStrength value true');
     }
@@ -300,11 +300,13 @@
     };
     playNow();
   }
+  // niveau de l'ordinateur qui doit jouer (en IA contre IA, chaque camp a le sien)
+  const aiLevel = () => (cfg.watch ? (game.turn === 'w' ? cfg.levelW : cfg.levelB) : cfg.level);
   function maybeAiMove() {
-    if (!game || result || cfg.mode === 'local' || cfg.mode === 'online') return;
+    if (!game || result || (cfg.mode === 'local' && !cfg.watch) || cfg.mode === 'online') return;
     if (cfg.aiClock && localClockState && localClockState.waitingManual) return;
     // pendant que le joueur réfléchit, le moteur Stockfish se charge déjà (le premier chargement est long)
-    if (game.turn === cfg.playerColor) { if (usesSf(cfg.level)) try { getSf(); } catch { /* repli sur l'IA maison */ } return; }
+    if (!cfg.watch && game.turn === cfg.playerColor) { if (usesSf(cfg.level)) try { getSf(); } catch { /* repli sur l'IA maison */ } return; }
     thinking = true;
     renderStatus(); renderActions();
     // L'ordinateur réfléchit pendant l'animation du coup du joueur (au lieu d'attendre qu'elle finisse) ;
@@ -319,9 +321,10 @@
         const res = game.playUci(book);
         if (res) { thinking = false; afterMove(res); return; }
       }
-      ask('move', cfg.level);
+      ask('move', aiLevel());
     };
-    setTimeout(launch, Math.max(250, busy + 150));
+    // IA contre IA : un temps d'arrêt entre les coups pour qu'on puisse suivre la partie
+    setTimeout(launch, cfg.watch ? 700 : Math.max(250, busy + 150));
   }
   // Coup tiré du répertoire d'ouvertures du champion adversaire (suites UCI dont le début correspond à la partie)
   function championBookMove() {

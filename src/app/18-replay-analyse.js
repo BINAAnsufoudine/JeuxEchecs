@@ -220,6 +220,7 @@
   const pad2 = (x) => String(x).padStart(2, '0');
   const pgnDate = (id) => { const d = new Date(id); return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`; };
   const sideNames = (c) => {
+    if (c.mode === 'local' && c.watch) return { white: `${L('Ordinateur', 'Computer')} ${LEVEL_NAMES[c.levelW] || ''}`.trim(), black: `${L('Ordinateur', 'Computer')} ${LEVEL_NAMES[c.levelB] || ''}`.trim() };
     if (c.mode === 'local') return { white: L('Joueur 1', 'Player 1'), black: L('Joueur 2', 'Player 2') };
     const champ = c.champion && champById(c.champion);
     const ai = champ ? champ.name : c.mode === 'coach' ? L('Maître Sissa', 'Master Sissa') : `${L('Ordinateur', 'Computer')} ${LEVEL_NAMES[c.level] || ''}`.trim();

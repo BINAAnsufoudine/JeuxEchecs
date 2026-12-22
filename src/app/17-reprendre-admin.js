@@ -6,7 +6,7 @@
     const saved = store.get('game', null);
     if (saved && saved.cfg && !saved.result && saved.cfg.mode !== 'online' && (saved.moves || []).length) {
       const c = saved.cfg, n = Math.ceil((saved.moves || []).length / 2);
-      const who = c.mode === 'local' ? L('Partie à deux joueurs', 'Two-player game') : c.mode === 'coach' ? L('Partie avec Maître Sissa', 'Game with Master Sissa') : `${L('Contre', 'Against')} ${sideNames(c)[c.playerColor === 'w' ? 'black' : 'white']}`;
+      const who = c.mode === 'local' ? c.watch ? L('IA contre IA', 'AI vs AI') : L('Partie à deux joueurs', 'Two-player game') : c.mode === 'coach' ? L('Partie avec Maître Sissa', 'Game with Master Sissa') : `${L('Contre', 'Against')} ${sideNames(c)[c.playerColor === 'w' ? 'black' : 'white']}`;
       card('♟️', who, `${c.fen ? L('Position libre · ', 'Custom position · ') : ''}${L(`${n} coup${n > 1 ? 's' : ''} joué${n > 1 ? 's' : ''}`, `${n} move${n === 1 ? '' : 's'} played`)}`, 'game', true);
     }
     // parties en ligne et de tournoi
