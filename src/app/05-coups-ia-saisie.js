@@ -321,7 +321,7 @@
       if (!thinking) return;
       // En partie coachée, le coach finit de parler avant de jouer
       if (cfg.mode === 'coach' && speechBusy()) { setTimeout(launch, 200); return; }
-      const book = cfg.watch ? null : championBookMove();
+      const book = cfg.watch ? watchBookMove() : championBookMove();
       if (book) {
         const res = game.playUci(book);
         if (res) { thinking = false; afterMove(res); return; }

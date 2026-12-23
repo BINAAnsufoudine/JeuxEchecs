@@ -150,6 +150,8 @@
     'IA contre IA': 'AI vs AI',
     'Niveau de l’ordinateur des Blancs': 'White computer level',
     'Niveau de l’ordinateur des Noirs': 'Black computer level',
+    'Ouverture des Blancs': 'White opening',
+    'Défense des Noirs': 'Black defence',
     'Regarde deux ordinateurs jouer l’un contre l’autre. Tous les niveaux sont ouverts, et la partie ne compte pas dans tes statistiques. Pendant la partie, tu peux la mettre en pause, changer la vitesse, deviner les coups ou prendre la place d’un des deux ordinateurs.': 'Watch two computers play each other. All levels are open, and the game does not count in your statistics. During the game, you can pause it, change the speed, guess the moves or take the place of one of the computers.',
     '⏭ Coup suivant': '⏭ Next move',
     'Lent': 'Slow',

@@ -12,6 +12,8 @@
       if (!(setup[key] >= 1 && setup[key] <= MAX_GAME_LEVEL)) setup[key] = 6;
       sel.value = String(setup[key]);
     }
+    fillWatchOpenings($('watch-open-white'), 'w', setup.openW); fillWatchOpenings($('watch-open-black'), 'b', setup.openB);
+    $('watch-open-preview').textContent = watchOpeningPreview($('watch-open-white').value, $('watch-open-black').value);
     const clockSelect = $('local-clock-duration');
     if (!clockSelect.options.length) for (const minute of CLOCK_DURATIONS) {
       const option = document.createElement('option'); option.value = String(minute); option.textContent = `${minute} ${L('minute', 'minute')}${minute > 1 ? L('s', 's') : ''}`; clockSelect.appendChild(option);
@@ -46,6 +48,7 @@
     });
   });
   for (const [id, key] of [['watch-white', 'levelW'], ['watch-black', 'levelB']]) $(id).addEventListener('change', (e) => { setup[key] = Math.min(MAX_GAME_LEVEL, Math.max(1, Number(e.target.value) || 6)); store.set('setup', setup); });
+  for (const [id, key] of [['watch-open-white', 'openW'], ['watch-open-black', 'openB']]) $(id).addEventListener('change', (e) => { setup[key] = e.target.value; store.set('setup', setup); renderSetup(); });
   $('local-clock-duration').addEventListener('change', (event) => { setup.clockMinutes = CLOCK_DURATIONS.includes(Number(event.target.value)) ? Number(event.target.value) : 10; store.set('setup', setup); });
   $('level-grid').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-level]'); if (!b || b.disabled) return;

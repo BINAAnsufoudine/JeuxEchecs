@@ -49,7 +49,7 @@
   $('btn-start').onclick = () => {
     store.set('setup', setup);
     if (setup.mode === 'local-clock') startGame({ mode: 'local', playerColor: 'w', level: 1, localClock: true, clockMinutes: Number(setup.clockMinutes) || 10, clockMode: setup.clockMode === 'manual' ? 'manual' : 'auto' }, [], null, false);
-    else if (setup.mode === 'watch') startGame({ mode: 'local', watch: true, playerColor: 'w', level: setup.levelW, levelW: setup.levelW, levelB: setup.levelB }, [], null, false);
+    else if (setup.mode === 'watch') startGame({ mode: 'local', watch: true, playerColor: 'w', level: setup.levelW, levelW: setup.levelW, levelB: setup.levelB, openW: watchPickOpening(setup.openW, 'w'), openB: watchPickOpening(setup.openB, 'b') }, [], null, false);
     else if (setup.mode === 'ai-clock') startGame({ mode: 'ai', playerColor: randomColor(), level: setup.level, aiClock: true, clockMinutes: CLOCK_DURATIONS.includes(Number(setup.clockMinutes)) ? Number(setup.clockMinutes) : 10, clockMode: setup.clockMode === 'manual' ? 'manual' : 'auto' });
     else startGame({ mode: setup.mode, playerColor: setup.mode === 'local' ? 'w' : randomColor(), level: setup.level }, [], null, setup.mode === 'local' ? false : undefined);
   };
