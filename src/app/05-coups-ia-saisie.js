@@ -455,7 +455,7 @@
       ],
     });
   };
-  $('btn-menu').onclick = () => { if (replay) { exitReplay(); return; } save(); show('home'); };
+  $('btn-menu').onclick = () => { if (replay) { exitReplay(); return; } save(); if (returnTo === 'resume') { renderResume(); show('resume'); return; } show('home'); };
   $('btn-game-settings').onclick = () => { returnTo = 'game'; renderSettings(); show('settings'); };
 
   let gameFullscreenBrowser = false;

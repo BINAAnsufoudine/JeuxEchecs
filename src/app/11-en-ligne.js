@@ -227,6 +227,8 @@
         }
         onlineGames = games;
         renderOnlineSwitch();
+        if (document.body.dataset.screen === 'resume') renderResume();
+        if (document.body.dataset.screen === 'home') refreshHome();
         for (const g of games) {
           if (g.status !== 'active') continue;
           const side = g.moves.length % 2 === 0 ? 'w' : 'b', left = onlineTimeLeft(g, side);

@@ -1585,3 +1585,8 @@ body.kid-mode .replay-item strong { font-size: 1.1rem; }
 .bilan-curve .dot { fill: #e0533d; stroke: #fff; stroke-width: 1.5; }
 .bilan-moments { text-align: left; }
 .bilan-moments li { margin-bottom: 6px; }
+.game-elo { margin: 0.45em 0; line-height: 1.5; }
+.resume-row { display: flex; align-items: center; gap: 6px; }
+.resume-row .welcome-card { flex: 1; min-width: 0; }
+.resume-drop { flex: none; opacity: 0.7; }
+.resume-group { margin: 14px 0 6px; font-size: 0.9rem; color: var(--muted); }

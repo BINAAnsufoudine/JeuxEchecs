@@ -44,8 +44,7 @@
   }));
 
   function refreshHome() {
-    const saved = store.get('game', null);
-    $('btn-continue').disabled = !(saved && !saved.result);
+    $('btn-continue').disabled = !hasGamesInProgress();
     const player = playerProfile();
     $('home-player-name').textContent = player.name || L('Joueur', 'Player');
     if ($('home-greeting-player')) $('home-greeting-player').textContent = player.name || L('champion', 'champion');

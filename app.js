@@ -159,8 +159,7 @@
   }));
 
   function refreshHome() {
-    const saved = store.get('game', null);
-    $('btn-continue').disabled = !(saved && !saved.result);
+    $('btn-continue').disabled = !hasGamesInProgress();
     const player = playerProfile();
     $('home-player-name').textContent = player.name || L('Joueur', 'Player');
     if ($('home-greeting-player')) $('home-greeting-player').textContent = player.name || L('champion', 'champion');
@@ -743,6 +742,8 @@
     const entryPrefix = entryLastMove ? uciMoves.slice(0, -1) : uciMoves;
     for (const u of entryPrefix) if (!game.playUci(u)) { entryPrefixValid = false; break; }
     cfg = conf;
+    // chaque partie jouée sur l'appareil a son identifiant : plusieurs parties peuvent rester en cours en même temps
+    if (cfg.mode !== 'online' && !cfg.gid) cfg.gid = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     resetWatch();
     if (!uciMoves.length) { delete cfg.guessN; delete cfg.guessOk; delete cfg.lastGuessPly; }
     $('game').classList.toggle('has-local-clock', hasGameClock(cfg));
@@ -793,7 +794,18 @@
   function save() {
     if (!game || pz || replay || (cfg && cfg.mode === 'online')) return;
     if (cfg && localClockState) cfg.localClockSnapshot = localClockSnapshot();
-    store.set('game', { cfg, moves: game.uciList(), result, flipped, terrain: currentTerrain, weather: currentWeather });
+    const entry = { cfg, moves: game.uciList(), result, flipped, terrain: currentTerrain, weather: currentWeather };
+    store.set('game', entry);
+    // liste des parties en cours (écran « Reprendre la partie ») : une partie finie en sort
+    if (cfg.gid) {
+      const all = store.get('games', {});
+      if (result || !entry.moves.length) delete all[cfg.gid];
+      else all[cfg.gid] = Object.assign({}, entry, { at: Date.now() });
+      // on garde les 20 plus récentes
+      const ids = Object.keys(all).sort((a, b) => (all[b].at || 0) - (all[a].at || 0));
+      for (const id of ids.slice(20)) delete all[id];
+      store.set('games', all);
+    }
   }
 
   const isHumanTurn = () => (cfg.mode === 'local' ? (cfg.watch ? !!(watchGuess && !watchGuess.uci) : true) : game.turn === cfg.playerColor);
@@ -1854,7 +1866,7 @@
       ],
     });
   };
-  $('btn-menu').onclick = () => { if (replay) { exitReplay(); return; } save(); show('home'); };
+  $('btn-menu').onclick = () => { if (replay) { exitReplay(); return; } save(); if (returnTo === 'resume') { renderResume(); show('resume'); return; } show('home'); };
   $('btn-game-settings').onclick = () => { returnTo = 'game'; renderSettings(); show('settings'); };
 
   let gameFullscreenBrowser = false;
@@ -4803,6 +4815,8 @@
         }
         onlineGames = games;
         renderOnlineSwitch();
+        if (document.body.dataset.screen === 'resume') renderResume();
+        if (document.body.dataset.screen === 'home') refreshHome();
         for (const g of games) {
           if (g.status !== 'active') continue;
           const side = g.moves.length % 2 === 0 ? 'w' : 'b', left = onlineTimeLeft(g, side);
@@ -7190,25 +7204,101 @@
     playLessonDemo(st, pz.idx);
   }
 
+  /* ---------- Parties en cours : toutes les parties commencées et pas finies, sur l'appareil et en ligne ---------- */
+  function localGames() {
+    const all = store.get('games', {});
+    // partie sauvegardée avant la liste (un seul emplacement) : on l'ajoute à la liste
+    const cur = store.get('game', null);
+    if (cur && cur.cfg && !cur.result && cur.cfg.mode !== 'online' && (cur.moves || []).length && !cur.cfg.gid) {
+      cur.cfg.gid = 'g' + Date.now().toString(36);
+      store.set('game', cur);
+      all[cur.cfg.gid] = Object.assign({}, cur, { at: Date.now() });
+      store.set('games', all);
+    }
+    return Object.keys(all).map((id) => Object.assign({ id }, all[id])).filter((g) => g.cfg && !g.result && (g.moves || []).length).sort((a, b) => (b.at || 0) - (a.at || 0));
+  }
+  localGames(); // à l'ouverture : la partie de l'ancien emplacement unique rejoint la liste avant toute nouvelle partie
+  function resumeLocalGame(id) {
+    const g = store.get('games', {})[id];
+    if (g && g.cfg) startGame(g.cfg, g.moves, g.result, g.flipped, g.terrain, g.weather);
+  }
+  function dropLocalGame(id) {
+    const all = store.get('games', {}); delete all[id]; store.set('games', all);
+    const cur = store.get('game', null);
+    if (cur && cur.cfg && cur.cfg.gid === id) store.del('game');
+  }
+  function activeOnlineGames() {
+    try { return ON && ON.user ? onlineGames.filter((g) => g.status === 'active').sort((a, b) => b.lastMoveAt - a.lastMoveAt) : []; } catch { return []; }
+  }
+  function agoText(t) {
+    if (!t) return '';
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return L('à l’instant', 'just now');
+    if (m < 60) return L(`il y a ${m} min`, `${m} min ago`);
+    const h = Math.round(m / 60); if (h < 24) return L(`il y a ${h} h`, `${h} h ago`);
+    const d = Math.round(h / 24); return L(`il y a ${d} jour${d > 1 ? 's' : ''}`, `${d} day${d > 1 ? 's' : ''} ago`);
+  }
+  // Une carte par partie en cours : { icon, title, sub, key, hot, local }
+  function gameCards() {
+    const out = [];
+    for (const g of localGames()) {
+      const c = g.cfg, n = Math.ceil(g.moves.length / 2);
+      const icon = c.watch ? '🤖' : c.mode === 'local' ? '👥' : c.mode === 'coach' ? '🧙' : c.kid ? '🧒' : '♟️';
+      const who = c.mode === 'local' ? c.watch ? `${L('IA contre IA', 'AI vs AI')} · ${LEVEL_NAMES[c.levelW]} – ${LEVEL_NAMES[c.levelB]}` : L('Partie à deux joueurs', 'Two-player game') : c.mode === 'coach' ? L('Partie avec Maître Sissa', 'Game with Master Sissa') : `${L('Contre', 'Against')} ${sideNames(c)[c.playerColor === 'w' ? 'black' : 'white']}`;
+      const turn = new Game(c.fen || undefined); for (const u of g.moves) if (!turn.playUci(u)) break;
+      const mine = c.mode !== 'local' && turn.turn === c.playerColor;
+      out.push({ icon, title: `${escHtml(who)}${mine ? L(' · à toi de jouer', ' · your move') : ''}`, sub: `${c.fen ? L('Position libre · ', 'Custom position · ') : ''}${L(`${n} coup${n > 1 ? 's' : ''}`, `${n} move${n === 1 ? '' : 's'}`)} · ${agoText(g.at)}`, key: `game:${g.id}`, hot: mine || c.mode === 'local', local: true });
+    }
+    if (ON && ON.user) {
+      const me = ON.user.uid;
+      for (const g of activeOnlineGames()) {
+        const white = g.white === me, opp = white ? g.blackName : g.whiteName, mine = (g.moves.length % 2 === 0) === white;
+        out.push({ icon: g.tournamentId ? '🏆' : '🌐', title: `${L('Contre', 'Against')} ${escHtml(opp)}${mine ? L(' · à toi de jouer', ' · your move') : ''}`, sub: `${g.tournamentId ? `${escHtml(g.tournamentName || '')} · ${L('ronde', 'round')} ${g.round} · ` : L('En ligne · ', 'Online · ')}${TC_LABELS[g.tc] || ''} · ${Math.ceil(g.moves.length / 2)} ${L('coups', 'moves')}`, key: `online:${g.id}`, hot: mine });
+      }
+    }
+    // celles où c'est à toi de jouer d'abord
+    return out.sort((a, b) => b.hot - a.hot);
+  }
+  function hasGamesInProgress() { return localGames().length > 0 || activeOnlineGames().length > 0; }
+  // Écran « Reprendre la partie » : toutes les parties en cours au même endroit
+  function renderResume() {
+    const cards = gameCards();
+    const groups = [
+      [L('Contre l’ordinateur et Maître Sissa', 'Against the computer and Master Sissa'), cards.filter((c) => c.local && c.icon !== '🤖' && c.icon !== '👥')],
+      [L('IA contre IA', 'AI vs AI'), cards.filter((c) => c.icon === '🤖')],
+      [L('Deux joueurs sur l’appareil', 'Two players on this device'), cards.filter((c) => c.icon === '👥')],
+      [L('En ligne', 'Online'), cards.filter((c) => c.icon === '🌐')],
+      [L('Tournois', 'Tournaments'), cards.filter((c) => c.icon === '🏆')],
+    ].filter(([, l]) => l.length);
+    const row = (c) => `<div class="resume-row"><button class="btn welcome-card${c.hot ? ' hot' : ''}" type="button" data-resume-game="${c.key}"><span class="welcome-icon">${c.icon}</span><span class="welcome-text"><strong>${c.title}</strong><small>${c.sub}</small></span><span class="welcome-go">${L('Reprendre', 'Resume')} ›</span></button>${c.local ? `<button class="icon-btn resume-drop" type="button" data-drop-game="${c.key.slice(5)}" aria-label="${L('Retirer cette partie', 'Remove this game')}" title="${L('Retirer cette partie', 'Remove this game')}">✕</button>` : ''}</div>`;
+    $('resume-body').innerHTML = (groups.length
+      ? `<p class="level-help">${L(`${cards.length} partie${cards.length > 1 ? 's' : ''} en cours. Choisis celle que tu veux reprendre : chacune repart exactement où tu l’as laissée.`, `${cards.length} game${cards.length > 1 ? 's' : ''} in progress. Choose the one to resume: each one starts again exactly where you left it.`)}</p>` + groups.map(([t, l]) => `<h3 class="resume-group">${t}</h3><div class="welcome-list">${l.map(row).join('')}</div>`).join('')
+      : `<p class="level-help">${L('Aucune partie en cours pour le moment.', 'No game in progress right now.')}</p>`)
+      + `${ON && ON.user ? '' : `<p class="level-help">${L('Connecte-toi pour voir aussi tes parties en ligne et de tournoi.', 'Sign in to also see your online and tournament games.')}</p>`}<div class="welcome-actions"><button class="btn primary" type="button" data-resume-game="new">${L('Nouvelle partie', 'New game')}</button></div>`;
+  }
+  $('resume-body').addEventListener('click', (e) => {
+    const drop = e.target.closest('[data-drop-game]');
+    if (drop) {
+      const id = drop.dataset.dropGame;
+      modal({ title: L('Retirer cette partie ?', 'Remove this game?'), text: L('Elle disparaît de la liste des parties en cours et ne pourra plus être reprise.', 'It disappears from the games in progress and cannot be resumed any more.'), actions: [
+        { label: L('Retirer', 'Remove'), primary: true, onClick: () => { dropLocalGame(id); renderResume(); refreshHome(); } },
+        { label: L('Annuler', 'Cancel'), ghost: true },
+      ] });
+      return;
+    }
+    const b = e.target.closest('[data-resume-game]'); if (!b) return;
+    const [kind, id] = b.dataset.resumeGame.split(':');
+    returnTo = 'resume';
+    if (kind === 'new') { renderSetup(); show('setup'); return; }
+    if (kind === 'game') return resumeLocalGame(id);
+    if (kind === 'online') { const g = onlineGames.find((x) => x.id === id); if (g) openOnlineGame(g); }
+  });
+
   /* ---------- Écran « Reprendre » : affiché à chaque ouverture, tout ce qui est en cours ---------- */
   function renderWelcome() {
     const p = playerProfile(), items = [];
     const card = (icon, title, sub, key, hot) => items.push(`<button class="btn welcome-card${hot ? ' hot' : ''}" type="button" data-resume="${key}"><span class="welcome-icon">${icon}</span><span class="welcome-text"><strong>${title}</strong><small>${sub}</small></span><span class="welcome-go">${L('Continuer', 'Continue')} ›</span></button>`);
-    // partie sur cet appareil (ordinateur, deux joueurs, Maître Sissa, position libre)
-    const saved = store.get('game', null);
-    if (saved && saved.cfg && !saved.result && saved.cfg.mode !== 'online' && (saved.moves || []).length) {
-      const c = saved.cfg, n = Math.ceil((saved.moves || []).length / 2);
-      const who = c.mode === 'local' ? c.watch ? L('IA contre IA', 'AI vs AI') : L('Partie à deux joueurs', 'Two-player game') : c.mode === 'coach' ? L('Partie avec Maître Sissa', 'Game with Master Sissa') : `${L('Contre', 'Against')} ${sideNames(c)[c.playerColor === 'w' ? 'black' : 'white']}`;
-      card('♟️', who, `${c.fen ? L('Position libre · ', 'Custom position · ') : ''}${L(`${n} coup${n > 1 ? 's' : ''} joué${n > 1 ? 's' : ''}`, `${n} move${n === 1 ? '' : 's'} played`)}`, 'game', true);
-    }
-    // parties en ligne et de tournoi
-    if (ON && ON.user) {
-      const me = ON.user.uid;
-      onlineGames.filter((g) => g.status === 'active').sort((a, b) => b.lastMoveAt - a.lastMoveAt).forEach((g) => {
-        const white = g.white === me, opp = white ? g.blackName : g.whiteName, mine = (g.moves.length % 2 === 0) === white;
-        card(g.tournamentId ? '🏆' : '🌐', `${L('Contre', 'Against')} ${escHtml(opp)}${mine ? L(' · à toi de jouer', ' · your move') : ''}`, `${g.tournamentId ? `${escHtml(g.tournamentName || '')} · ${L('ronde', 'round')} ${g.round} · ` : L('En ligne · ', 'Online · ')}${TC_LABELS[g.tc] || ''} · ${Math.ceil(g.moves.length / 2)} ${L('coups', 'moves')}`, `online:${g.id}`, mine);
-      });
-    }
+    for (const c of gameCards()) card(c.icon, c.title, c.sub, c.key, c.hot);
     // défi du jour commencé mais pas fini
     const d = dailyState(), okN = [0, 1, 2].filter((k) => d.res[k] === 'ok').length;
     if (!d.finished && Object.keys(d.res || {}).length) card('📅', L('Défi du jour', 'Daily challenge'), L(`${okN} sur 3 trouvés`, `${okN} of 3 found`), 'daily', true);
@@ -7226,7 +7316,7 @@
     returnTo = 'welcome';
     if (kind === 'home') return show('home');
     if (kind === 'new') { renderSetup(); show('setup'); return; }
-    if (kind === 'game') { const saved = store.get('game', null); if (saved && saved.cfg) startGame(saved.cfg, saved.moves, saved.result, saved.flipped, saved.terrain, saved.weather); return; }
+    if (kind === 'game') return resumeLocalGame(id);
     if (kind === 'online') { const g = onlineGames.find((x) => x.id === id); if (g) openOnlineGame(g); return; }
     if (kind === 'invites') { onlineSection = 'in'; renderOnline(); show('online'); return; }
     if (kind === 'daily') { const d = dailyState(); const order = [0, 1, 2].sort((x, y) => (d.res[y] === 'retry') - (d.res[x] === 'retry')); const k = order.find((i) => d.res[i] !== 'ok'); return startDaily(k == null ? 0 : k); }
@@ -7351,10 +7441,7 @@
     }
   });
   $('btn-admin').onclick = () => { returnTo = 'home'; adminSection = null; show('admin'); renderAdmin(); };
-  $('btn-continue').onclick = () => {
-    const saved = store.get('game', null);
-    if (saved && saved.cfg) startGame(saved.cfg, saved.moves, saved.result, saved.flipped, saved.terrain, saved.weather);
-  };
+  $('btn-continue').onclick = () => { returnTo = 'home'; renderResume(); show('resume'); };
   $('btn-stats').onclick = () => { returnTo = 'home'; show('stats'); };
   $('btn-rules').onclick = () => { returnTo = 'home'; show('rules'); };
   $('btn-about').onclick = () => { returnTo = 'home'; show('about'); };
@@ -8300,7 +8387,7 @@
       $('rp-graph').innerHTML = svg;
     }
     const who = rv.accuracy;
-    $('rp-acc').innerHTML = `${rv.opening ? `<b>${escHtml(rv.opening)}</b><br>` : ''}${L('Précision : Blancs', 'Accuracy: White')} ${who.w == null ? '–' : who.w + ' %'} · ${L('Noirs', 'Black')} ${who.b == null ? '–' : who.b + ' %'}`;
+    $('rp-acc').innerHTML = `${rv.opening ? `<b>${escHtml(rv.opening)}</b><br>` : ''}${L('Précision : Blancs', 'Accuracy: White')} ${who.w == null ? '–' : who.w + ' %'} · ${L('Noirs', 'Black')} ${who.b == null ? '–' : who.b + ' %'}${gameEloHtml(rv.marks, { white: replay.white, black: replay.black })}`;
     const mark = rv.marks[cur - 1];
     let text = L(`Position de départ · évaluation ${fmtEval(rv.ev[0] || 0)}`, `Starting position · evaluation ${fmtEval(rv.ev[0] || 0)}`);
     let speechText = '', speechCues = [];
@@ -8455,6 +8542,36 @@
     finale: 'Endgame: activate your king, push your free pawns and calculate forcing moves all the way.',
   });
   const phaseOf = (ply0) => (ply0 < 20 ? 'ouverture' : ply0 < 60 ? 'milieu' : 'finale');
+
+  /* ---------- Elo de partie : le niveau réellement montré par chaque joueur dans cette partie ----------
+     Calculé à partir de la précision de ses coups (perte moyenne par rapport au meilleur coup), sur toute
+     la partie puis par phase. C'est une estimation : il faut au moins quelques coups pour qu'elle ait un sens. */
+  const ELO_STEPS = [[40, 400], [50, 550], [60, 800], [70, 1100], [75, 1300], [80, 1550], [85, 1850], [90, 2200], [95, 2600], [98, 2850]];
+  function eloFromAccuracy(acc) {
+    if (acc <= ELO_STEPS[0][0]) return ELO_STEPS[0][1];
+    for (let k = 1; k < ELO_STEPS.length; k++) {
+      const [a1, e1] = ELO_STEPS[k], [a0, e0] = ELO_STEPS[k - 1];
+      if (acc <= a1) return Math.round((e0 + (e1 - e0) * (acc - a0) / (a1 - a0)) / 25) * 25;
+    }
+    return ELO_STEPS[ELO_STEPS.length - 1][1];
+  }
+  // plies de 0 à n-1 ; filtre optionnel (phase) ; null s'il y a trop peu de coups
+  function gameElo(marks, side, keep, min = 6) {
+    let sum = 0, n = 0;
+    marks.forEach((m, i) => { if ((i % 2 ? 'b' : 'w') === side && m && (!keep || keep(i))) { sum += 100 * Math.exp(-Math.min(1000, m[1] || 0) / 300); n++; } });
+    return n >= min ? eloFromAccuracy(sum / n) : null;
+  }
+  // « Blancs ≈ 1450 (ouverture 1600 · milieu 1300) »
+  function gameEloHtml(marks, names) {
+    const PH = [['ouverture', L('ouverture', 'opening')], ['milieu', L('milieu', 'middlegame')], ['finale', L('finale', 'endgame')]];
+    const line = (c) => {
+      const all = gameElo(marks, c);
+      const phases = PH.map(([k, t]) => { const e = gameElo(marks, c, (i) => phaseOf(i) === k, 4); return e == null ? '' : `${t} ${e}`; }).filter(Boolean);
+      const who = escHtml((names && names[c === 'w' ? 'white' : 'black']) || (c === 'w' ? L('Blancs', 'White') : L('Noirs', 'Black')));
+      return `${c === 'w' ? '⚪' : '⚫'} ${who} : ${all == null ? L('trop peu de coups', 'too few moves') : `<b>≈ ${all}</b>`}${all != null && phases.length > 1 ? ` <small>(${phases.join(' · ')})</small>` : ''}`;
+    };
+    return `<div class="game-elo"><b>${L('Elo de la partie', 'Game Elo')}</b> <small>${L('(niveau montré dans cette partie, estimé d’après la précision des coups)', '(level shown in this game, estimated from move accuracy)')}</small><br>${line('w')}<br>${line('b')}</div>`;
+  }
   let bilanId = 0;
   function showBilan(snap) {
     const my = ++bilanId;
@@ -8510,6 +8627,7 @@
     let html = '';
     if (r.opening) html += `<p><b>${L('Ouverture :', 'Opening:')}</b> ${escHtml(r.opening)}</p>`;
     html += local ? `<p><b>${L('Précision :', 'Accuracy:')}</b> ${L('Blancs', 'White')} ${acc('w')} · ${L('Noirs', 'Black')} ${acc('b')}</p>` : `<p><b>${L('Précision :', 'Accuracy:')}</b> ${L('toi', 'you')} ${acc(me)} · ${L('adversaire', 'opponent')} ${acc(me === 'w' ? 'b' : 'w')}</p>`;
+    html += gameEloHtml(r.marks, local ? null : { [me === 'w' ? 'white' : 'black']: L('Toi', 'You'), [me === 'w' ? 'black' : 'white']: L('Adversaire', 'Opponent') });
     html += evalCurveSvg(r.ev, top.map((t) => t.i + 1));
     if (snap.cfg.watch) {
       // IA contre IA : les moments décisifs des deux camps, expliqués
@@ -8954,7 +9072,7 @@
   const REOPEN = {
     program: 'btn-program', champions: 'btn-champions', setup: 'btn-new', problems: 'btn-problems', stats: 'btn-stats', rules: 'btn-rules', about: 'btn-about',
     settings: 'btn-settings', shop: 'btn-shop', profile: 'btn-profile', online: 'btn-online', tournaments: 'btn-tournaments', club: 'btn-club',
-    account: 'btn-account', 'replay-external': 'btn-replay-external',
+    account: 'btn-account', 'replay-external': 'btn-replay-external', resume: 'btn-continue',
   };
   let restored = false;
   if (reloaded && savedScreen && savedScreen !== 'home') {

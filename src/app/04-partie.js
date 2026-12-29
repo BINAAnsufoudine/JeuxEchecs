@@ -73,6 +73,8 @@
     const entryPrefix = entryLastMove ? uciMoves.slice(0, -1) : uciMoves;
     for (const u of entryPrefix) if (!game.playUci(u)) { entryPrefixValid = false; break; }
     cfg = conf;
+    // chaque partie jouée sur l'appareil a son identifiant : plusieurs parties peuvent rester en cours en même temps
+    if (cfg.mode !== 'online' && !cfg.gid) cfg.gid = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     resetWatch();
     if (!uciMoves.length) { delete cfg.guessN; delete cfg.guessOk; delete cfg.lastGuessPly; }
     $('game').classList.toggle('has-local-clock', hasGameClock(cfg));
@@ -123,7 +125,18 @@
   function save() {
     if (!game || pz || replay || (cfg && cfg.mode === 'online')) return;
     if (cfg && localClockState) cfg.localClockSnapshot = localClockSnapshot();
-    store.set('game', { cfg, moves: game.uciList(), result, flipped, terrain: currentTerrain, weather: currentWeather });
+    const entry = { cfg, moves: game.uciList(), result, flipped, terrain: currentTerrain, weather: currentWeather };
+    store.set('game', entry);
+    // liste des parties en cours (écran « Reprendre la partie ») : une partie finie en sort
+    if (cfg.gid) {
+      const all = store.get('games', {});
+      if (result || !entry.moves.length) delete all[cfg.gid];
+      else all[cfg.gid] = Object.assign({}, entry, { at: Date.now() });
+      // on garde les 20 plus récentes
+      const ids = Object.keys(all).sort((a, b) => (all[b].at || 0) - (all[a].at || 0));
+      for (const id of ids.slice(20)) delete all[id];
+      store.set('games', all);
+    }
   }
 
   const isHumanTurn = () => (cfg.mode === 'local' ? (cfg.watch ? !!(watchGuess && !watchGuess.uci) : true) : game.turn === cfg.playerColor);

@@ -152,7 +152,7 @@
       $('rp-graph').innerHTML = svg;
     }
     const who = rv.accuracy;
-    $('rp-acc').innerHTML = `${rv.opening ? `<b>${escHtml(rv.opening)}</b><br>` : ''}${L('Précision : Blancs', 'Accuracy: White')} ${who.w == null ? '–' : who.w + ' %'} · ${L('Noirs', 'Black')} ${who.b == null ? '–' : who.b + ' %'}`;
+    $('rp-acc').innerHTML = `${rv.opening ? `<b>${escHtml(rv.opening)}</b><br>` : ''}${L('Précision : Blancs', 'Accuracy: White')} ${who.w == null ? '–' : who.w + ' %'} · ${L('Noirs', 'Black')} ${who.b == null ? '–' : who.b + ' %'}${gameEloHtml(rv.marks, { white: replay.white, black: replay.black })}`;
     const mark = rv.marks[cur - 1];
     let text = L(`Position de départ · évaluation ${fmtEval(rv.ev[0] || 0)}`, `Starting position · evaluation ${fmtEval(rv.ev[0] || 0)}`);
     let speechText = '', speechCues = [];
@@ -307,6 +307,36 @@
     finale: 'Endgame: activate your king, push your free pawns and calculate forcing moves all the way.',
   });
   const phaseOf = (ply0) => (ply0 < 20 ? 'ouverture' : ply0 < 60 ? 'milieu' : 'finale');
+
+  /* ---------- Elo de partie : le niveau réellement montré par chaque joueur dans cette partie ----------
+     Calculé à partir de la précision de ses coups (perte moyenne par rapport au meilleur coup), sur toute
+     la partie puis par phase. C'est une estimation : il faut au moins quelques coups pour qu'elle ait un sens. */
+  const ELO_STEPS = [[40, 400], [50, 550], [60, 800], [70, 1100], [75, 1300], [80, 1550], [85, 1850], [90, 2200], [95, 2600], [98, 2850]];
+  function eloFromAccuracy(acc) {
+    if (acc <= ELO_STEPS[0][0]) return ELO_STEPS[0][1];
+    for (let k = 1; k < ELO_STEPS.length; k++) {
+      const [a1, e1] = ELO_STEPS[k], [a0, e0] = ELO_STEPS[k - 1];
+      if (acc <= a1) return Math.round((e0 + (e1 - e0) * (acc - a0) / (a1 - a0)) / 25) * 25;
+    }
+    return ELO_STEPS[ELO_STEPS.length - 1][1];
+  }
+  // plies de 0 à n-1 ; filtre optionnel (phase) ; null s'il y a trop peu de coups
+  function gameElo(marks, side, keep, min = 6) {
+    let sum = 0, n = 0;
+    marks.forEach((m, i) => { if ((i % 2 ? 'b' : 'w') === side && m && (!keep || keep(i))) { sum += 100 * Math.exp(-Math.min(1000, m[1] || 0) / 300); n++; } });
+    return n >= min ? eloFromAccuracy(sum / n) : null;
+  }
+  // « Blancs ≈ 1450 (ouverture 1600 · milieu 1300) »
+  function gameEloHtml(marks, names) {
+    const PH = [['ouverture', L('ouverture', 'opening')], ['milieu', L('milieu', 'middlegame')], ['finale', L('finale', 'endgame')]];
+    const line = (c) => {
+      const all = gameElo(marks, c);
+      const phases = PH.map(([k, t]) => { const e = gameElo(marks, c, (i) => phaseOf(i) === k, 4); return e == null ? '' : `${t} ${e}`; }).filter(Boolean);
+      const who = escHtml((names && names[c === 'w' ? 'white' : 'black']) || (c === 'w' ? L('Blancs', 'White') : L('Noirs', 'Black')));
+      return `${c === 'w' ? '⚪' : '⚫'} ${who} : ${all == null ? L('trop peu de coups', 'too few moves') : `<b>≈ ${all}</b>`}${all != null && phases.length > 1 ? ` <small>(${phases.join(' · ')})</small>` : ''}`;
+    };
+    return `<div class="game-elo"><b>${L('Elo de la partie', 'Game Elo')}</b> <small>${L('(niveau montré dans cette partie, estimé d’après la précision des coups)', '(level shown in this game, estimated from move accuracy)')}</small><br>${line('w')}<br>${line('b')}</div>`;
+  }
   let bilanId = 0;
   function showBilan(snap) {
     const my = ++bilanId;
@@ -362,6 +392,7 @@
     let html = '';
     if (r.opening) html += `<p><b>${L('Ouverture :', 'Opening:')}</b> ${escHtml(r.opening)}</p>`;
     html += local ? `<p><b>${L('Précision :', 'Accuracy:')}</b> ${L('Blancs', 'White')} ${acc('w')} · ${L('Noirs', 'Black')} ${acc('b')}</p>` : `<p><b>${L('Précision :', 'Accuracy:')}</b> ${L('toi', 'you')} ${acc(me)} · ${L('adversaire', 'opponent')} ${acc(me === 'w' ? 'b' : 'w')}</p>`;
+    html += gameEloHtml(r.marks, local ? null : { [me === 'w' ? 'white' : 'black']: L('Toi', 'You'), [me === 'w' ? 'black' : 'white']: L('Adversaire', 'Opponent') });
     html += evalCurveSvg(r.ev, top.map((t) => t.i + 1));
     if (snap.cfg.watch) {
       // IA contre IA : les moments décisifs des deux camps, expliqués
@@ -806,7 +837,7 @@
   const REOPEN = {
     program: 'btn-program', champions: 'btn-champions', setup: 'btn-new', problems: 'btn-problems', stats: 'btn-stats', rules: 'btn-rules', about: 'btn-about',
     settings: 'btn-settings', shop: 'btn-shop', profile: 'btn-profile', online: 'btn-online', tournaments: 'btn-tournaments', club: 'btn-club',
-    account: 'btn-account', 'replay-external': 'btn-replay-external',
+    account: 'btn-account', 'replay-external': 'btn-replay-external', resume: 'btn-continue',
   };
   let restored = false;
   if (reloaded && savedScreen && savedScreen !== 'home') {
