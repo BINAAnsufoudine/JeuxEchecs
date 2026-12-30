@@ -262,6 +262,7 @@
     'Entraînez-vous avec des problèmes et les conseils de Maître Sissa.': "Train with puzzles and Master Sissa's advice.",
     'Créateur : Ansufoudine BINA': 'Creator: Ansufoudine BINA',
     'Contact :': 'Contact:',
+    'Scanne ce code pour ouvrir le site de l’application :': 'Scan this code to open the app’s website:',
     'Maître Sissa': 'Master Sissa',
     'Coach d’échecs': 'Chess coach',
     'Réduire le coach': 'Minimize the coach',
