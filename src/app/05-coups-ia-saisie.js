@@ -184,7 +184,10 @@
       ? { white: onlineGame.whiteName, black: onlineGame.blackName }
       : sideNames(cfg);
     // L'analyse démarre tout de suite : le bilan est souvent prêt quand on l'ouvre
-    if ((cfg.watch || (cfg.mode !== 'local' && cfg.mode !== 'online')) && snap.moves.length >= 8) requestReview(cfg.fen || window.Chess.START_FEN, snap.moves).catch(() => {});
+    if ((cfg.watch || (cfg.mode !== 'local' && cfg.mode !== 'online')) && snap.moves.length >= 8) {
+      const counts = !cfg.watch && !cfg.fromWatch;
+      requestReview(cfg.fen || window.Chess.START_FEN, snap.moves).then((r) => { if (counts && r) recordGamePerf(r.marks, snap.cfg.playerColor, snap.cfg.fen); }).catch(() => {});
+    }
     if (cfg.mode === 'local' && !replay) {
       const local = store.get('localArchive', []);
       local.push({ id: Date.now(), mode: 'local', fen: cfg.fen || undefined, moves: game.uciList(), result: result.result, reason: result.reason });

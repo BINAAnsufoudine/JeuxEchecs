@@ -631,7 +631,7 @@
   const IMPORT_SHAPES = {
     player: 'object', settings: 'object', setup: 'object', unlocked: 'number', miniSize: 'number', stats: 'object', game: 'object',
     pzdone: 'object', archive: 'array', coach: 'object', mistakes: 'array', captureNotes: 'array',
-    tipsSeen: 'array', tipsDone: 'object', lessonsDone: 'object', localArchive: 'array', external: 'array', reviews: 'array',
+    tipsSeen: 'array', tipsDone: 'object', lessonsDone: 'object', localArchive: 'array', external: 'array', reviews: 'array', eloHist: 'array', perfHist: 'array',
   };
   const validImportData = (data) => {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
@@ -1595,7 +1595,10 @@
       ? { white: onlineGame.whiteName, black: onlineGame.blackName }
       : sideNames(cfg);
     // L'analyse démarre tout de suite : le bilan est souvent prêt quand on l'ouvre
-    if ((cfg.watch || (cfg.mode !== 'local' && cfg.mode !== 'online')) && snap.moves.length >= 8) requestReview(cfg.fen || window.Chess.START_FEN, snap.moves).catch(() => {});
+    if ((cfg.watch || (cfg.mode !== 'local' && cfg.mode !== 'online')) && snap.moves.length >= 8) {
+      const counts = !cfg.watch && !cfg.fromWatch;
+      requestReview(cfg.fen || window.Chess.START_FEN, snap.moves).then((r) => { if (counts && r) recordGamePerf(r.marks, snap.cfg.playerColor, snap.cfg.fen); }).catch(() => {});
+    }
     if (cfg.mode === 'local' && !replay) {
       const local = store.get('localArchive', []);
       local.push({ id: Date.now(), mode: 'local', fen: cfg.fen || undefined, moves: game.uciList(), result: result.result, reason: result.reason });
@@ -2175,6 +2178,11 @@
     player.rating = Math.round(Math.max(100, Math.min(3000, current + k * (score - expected))) / 10) * 10;
     player[kind] = (player[kind] || 0) + 1;
     store.set('player', player);
+    // courbe de progression : l'Elo après chaque partie (le point de départ est ajouté à la première)
+    const hist = store.get('eloHist', []);
+    if (!hist.length) hist.push({ t: Date.now() - 1000, r: Math.round(current / 10) * 10 });
+    hist.push({ t: Date.now(), r: player.rating, s: score });
+    store.set('eloHist', hist.slice(-300));
     // le même Elo est visible des autres joueurs, quel que soit le mode où il a changé
     if (window.Online && window.Online.user) window.Online.setElo(estimatedElo());
   }
@@ -2271,11 +2279,90 @@
     if (kinds.length) html += `<table class="stats-table"><thead><tr><th>${L('Entraînement', 'Training')}</th><th>${L('Réussis', 'Solved')}</th><th>${L('Joués', 'Played')}</th><th>%</th><th>${L('Niveau', 'Level')}</th></tr></thead><tbody>${kinds.map(([k, name]) => { const d = drills[k]; return `<tr><td>${name}</td><td>${d.ok || 0}</td><td>${d.tot}</td><td>${pct(d.ok || 0, d.tot)}</td><td>${Math.round(d.level || 1)}</td></tr>`; }).join('')}</tbody></table>`;
     return html;
   }
+  /* ---------- Progression : courbe de l'Elo et bilan de la semaine ---------- */
+  // Niveau montré dans une partie analysée (précision des coups du joueur), pour la seconde courbe
+  function recordGamePerf(marks, side, fen) {
+    if (!Array.isArray(marks) || !side) return;
+    // la partie peut commencer par un coup noir (position libre)
+    const shift = fen && fen.split(' ')[1] === 'b' ? 1 : 0;
+    const elo = gameElo(shift ? [null].concat(marks) : marks, side);
+    if (elo == null) return;
+    const list = store.get('perfHist', []);
+    list.push({ t: Date.now(), e: elo });
+    store.set('perfHist', list.slice(-200));
+  }
+  function progressChart() {
+    const hist = store.get('eloHist', []), perf = store.get('perfHist', []);
+    if (hist.length < 2 && perf.length < 2) return `<h3 class="pz-section">${L('Ma progression', 'My progress')}</h3><p class="empty">${L('Joue quelques parties contre l’ordinateur ou en ligne : la courbe de ton Elo apparaîtra ici, partie après partie.', 'Play a few games against the computer or online: your Elo curve will appear here, game after game.')}</p>`;
+    const W = 340, H = 150, pad = 30;
+    const all = hist.map((h) => h.r).concat(perf.map((p) => p.e));
+    let lo = Math.min(...all), hi = Math.max(...all);
+    if (hi - lo < 100) { lo -= 50; hi += 50; }
+    lo = Math.floor(lo / 50) * 50; hi = Math.ceil(hi / 50) * 50;
+    const y = (v) => H - 18 - ((v - lo) / (hi - lo)) * (H - 30);
+    const line = (vals) => vals.map((v, i) => `${(pad + (vals.length < 2 ? 0 : (i / (vals.length - 1)) * (W - pad - 8))).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    let g = '';
+    for (const v of [lo, Math.round((lo + hi) / 100) * 50, hi]) g += `<line class="pg-grid" x1="${pad}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}"/><text class="pg-scale" x="${pad - 4}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    const perfVals = perf.slice(-40).map((p) => p.e);
+    if (perfVals.length >= 2) g += `<polyline class="pg-perf" points="${line(perfVals)}"/>`;
+    const eloVals = hist.slice(-60).map((h) => h.r);
+    if (eloVals.length >= 2) g += `<polyline class="pg-elo" points="${line(eloVals)}"/>`;
+    const last = eloVals[eloVals.length - 1], first = eloVals[0];
+    const delta = eloVals.length >= 2 ? last - first : 0;
+    const legend = `<span class="pg-key elo"></span>${L('Elo', 'Elo')}${perfVals.length >= 2 ? ` <span class="pg-key perf"></span>${L('niveau montré dans chaque partie analysée', 'level shown in each analysed game')}` : ''}`;
+    const note = eloVals.length >= 2 ? L(`Sur tes ${eloVals.length - 1} dernières parties : ${delta >= 0 ? '+' : ''}${delta} points (de ${first} à ${last}).`, `Over your last ${eloVals.length - 1} games: ${delta >= 0 ? '+' : ''}${delta} points (from ${first} to ${last}).`) : '';
+    return `<h3 class="pz-section">${L('Ma progression', 'My progress')}</h3><svg class="progress-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${L('Courbe de l’Elo partie après partie', 'Elo curve game after game')}">${g}</svg><p class="pz-cap">${legend}<br>${note}</p>`;
+  }
+  // Bilan des 7 derniers jours, comparé aux 7 jours d'avant
+  function weeklyReport() {
+    const now = Date.now(), WEEK = 7 * 86400000, from = now - WEEK, prev = from - WEEK;
+    const games = store.get('archive', []).concat(store.get('onlineArchive', []).map((g) => ({ ...g, mode: 'online' })));
+    const inWeek = games.filter((g) => g.id >= from), lastWeek = games.filter((g) => g.id >= prev && g.id < from);
+    if (!inWeek.length) return `<h3 class="pz-section">${L('Bilan de la semaine', 'This week')}</h3><p class="empty">${L('Aucune partie ces 7 derniers jours. Une partie, et ton bilan de la semaine se remplit.', 'No game in the last 7 days. Play one and your weekly review fills up.')}</p>`;
+    let w = 0, d = 0, l = 0;
+    for (const g of inWeek) {
+      if (g.result === '1/2-1/2') d++;
+      else if (g.result === '1-0' || g.result === '0-1') ((g.result === '1-0') === (g.color === 'w') ? w++ : l++);
+    }
+    // ouvertures jouées
+    const openings = new Map();
+    for (const g of inWeek) {
+      if (g.fen || !g.moves || g.moves.length < 4 || !window.Coach) continue;
+      const name = window.Coach.openingName(g.moves);
+      if (name) openings.set(name, (openings.get(name) || 0) + 1);
+    }
+    const topOpenings = [...openings.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, k]) => `${escHtml(n)}${k > 1 ? ` ×${k}` : ''}`);
+    // fautes par partie analysée, et la phase de jeu qui en concentre le plus
+    const mistakes = store.get('mistakes', []);
+    const perGame = (list) => {
+      const ids = new Set(list.filter((g) => g.analysed && g.mode !== 'online').map((g) => g.id));
+      if (!ids.size) return null;
+      return mistakes.filter((m) => ids.has(m.date)).length / ids.size;
+    };
+    const now7 = perGame(inWeek), before7 = perGame(lastWeek);
+    const phases = { ouverture: 0, milieu: 0, finale: 0 };
+    for (const m of mistakes) if (m.date >= from && phases[m.phase] != null) phases[m.phase]++;
+    const weakest = Object.entries(phases).sort((a, b) => b[1] - a[1])[0];
+    const PHASE = { ouverture: L('l’ouverture', 'the opening'), milieu: L('le milieu de partie', 'the middlegame'), finale: L('la finale', 'the endgame') };
+    const hist = store.get('eloHist', []).filter((h) => h.t >= from);
+    const before = store.get('eloHist', []).filter((h) => h.t < from).pop();
+    const eloDelta = hist.length ? hist[hist.length - 1].r - (before ? before.r : hist[0].r) : null;
+    const puzzles = Object.values(store.get('drills', {})).reduce((n, k) => n + (k.tot || 0), 0);
+    const rows = [
+      [L('Parties', 'Games'), `${inWeek.length} <small>(${w} ${L('V', 'W')} · ${d} ${L('N', 'D')} · ${l} ${L('D', 'L')})</small>${lastWeek.length ? ` <small>${L(`semaine d’avant : ${lastWeek.length}`, `week before: ${lastWeek.length}`)}</small>` : ''}`],
+      eloDelta != null ? [L('Elo', 'Elo'), `${eloDelta >= 0 ? '+' : ''}${eloDelta} ${L('points', 'points')}`] : null,
+      topOpenings.length ? [L('Ouvertures jouées', 'Openings played'), topOpenings.join(', ')] : null,
+      now7 != null ? [L('Fautes par partie', 'Mistakes per game'), `${NUM(Math.round(now7 * 10) / 10)}${before7 != null ? ` <small>(${L('avant', 'before')} ${NUM(Math.round(before7 * 10) / 10)}${now7 < before7 ? L(' : tu en évites plus 👍', ': you avoid more of them 👍') : now7 > before7 ? L(' : plus d’attention', ': take more care') : ''})</small>` : ''}`] : null,
+      weakest && weakest[1] ? [L('Phase à travailler', 'Phase to work on'), `${PHASE[weakest[0]]} <small>(${weakest[1]} ${L(`faute${weakest[1] > 1 ? 's' : ''}`, `mistake${weakest[1] > 1 ? 's' : ''}`)})</small>`] : null,
+      puzzles ? [L('Entraînements (total)', 'Training (total)'), `${puzzles}`] : null,
+    ].filter(Boolean);
+    return `<h3 class="pz-section">${L('Bilan de la semaine', 'This week')}</h3><table class="stats-table week-table"><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>`;
+  }
   function renderStats() {
     const stats = store.get('stats', {});
     const body = $('stats-body');
     const levels = Object.keys(stats).filter((l) => LEVEL_NAMES[l]).sort((a, b) => a - b);
-    const radar = skillRadar() + tacticsStats();
+    const radar = progressChart() + weeklyReport() + skillRadar() + tacticsStats();
     if (!levels.length) {
       body.innerHTML = radar + L('<p class="empty">Aucune partie terminée contre l\'ordinateur pour l\'instant.<br>Vos résultats apparaîtront ici.</p>', '<p class="empty">No finished game against the computer yet.<br>Your results will appear here.</p>');
       return;

@@ -77,7 +77,7 @@
   const IMPORT_SHAPES = {
     player: 'object', settings: 'object', setup: 'object', unlocked: 'number', miniSize: 'number', stats: 'object', game: 'object',
     pzdone: 'object', archive: 'array', coach: 'object', mistakes: 'array', captureNotes: 'array',
-    tipsSeen: 'array', tipsDone: 'object', lessonsDone: 'object', localArchive: 'array', external: 'array', reviews: 'array',
+    tipsSeen: 'array', tipsDone: 'object', lessonsDone: 'object', localArchive: 'array', external: 'array', reviews: 'array', eloHist: 'array', perfHist: 'array',
   };
   const validImportData = (data) => {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
