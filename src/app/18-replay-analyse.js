@@ -79,27 +79,33 @@
   // Une seule analyse par partie à la fois ; les demandes simultanées partagent le même calcul
   function requestReview(fen, moves, onProgress) {
     const k = reviewKey(fen, moves), cached = loadReview(k, fen, moves);
-    if (cached) return Promise.resolve(cached);
+    if (cached && (cached.sf || !sfvAvailable())) return Promise.resolve(cached);
     let job = reviewJobs.get(k);
     if (!job) {
       job = { listeners: new Set() };
-      job.promise = new Promise((resolve, reject) => {
+      // Analyse rapide (ou analyse déjà enregistrée), puis vérification des fautes par Stockfish
+      const quick = cached ? Promise.resolve(cached) : new Promise((resolve, reject) => {
         let w;
         try { w = new Worker(`analyse-worker.js?lang=${LANG}`); } catch (err) { reject(err); return; }
         w.onmessage = (e) => {
           const d = e.data;
           if (d.progress) { job.listeners.forEach((f) => f(d.progress[0], d.progress[1])); return; }
           w.terminate();
-          if (d.ok) {
-            const list = store.get('reviews', []).filter((x) => x.k !== k);
-            list.push({ k, r: d.review });
-            store.set('reviews', list.slice(-20));
-            resolve(d.review);
-          } else reject(new Error(d.error));
+          if (d.ok) resolve(d.review); else reject(new Error(d.error));
         };
         w.onerror = (err) => { w.terminate(); reject(err); };
         w.postMessage({ id: 1, review: true, moves, fen: fen === window.Chess.START_FEN ? undefined : fen });
-      }).finally(() => reviewJobs.delete(k));
+      });
+      const saveReview = (r) => {
+        const list = store.get('reviews', []).filter((x) => x.k !== k);
+        list.push({ k, r });
+        store.set('reviews', list.slice(-20));
+        return r;
+      };
+      job.promise = quick
+        .then((r) => { if (!cached) saveReview(r); return sfRefineReview(fen, moves, r, (done, total, sf) => job.listeners.forEach((f) => f(done, total, sf))).catch(() => r); })
+        .then(saveReview)
+        .finally(() => reviewJobs.delete(k));
       reviewJobs.set(k, job);
     }
     if (onProgress) job.listeners.add(onProgress);
@@ -194,7 +200,7 @@
     if (!replay.moves.length) return toast(L('Aucun coup à analyser.', 'No move to analyse.'));
     const mine = replay, btn = $('rp-analyse');
     reviewing = true; btn.disabled = true; btn.textContent = '📈 0 %';
-    requestReview(mine.fen, mine.moves, (done, total) => { btn.textContent = `📈 ${Math.round((done / total) * 100)} %`; })
+    requestReview(mine.fen, mine.moves, (done, total, sf) => { btn.textContent = sf ? `♞ Stockfish ${done}/${total}` : `📈 ${Math.round((done / total) * 100)} %`; })
       .then((r) => { mine.review = r; mine.showReview = true; })
       .catch(() => toast(L("L'analyse n'a pas pu être lancée sur cet appareil.", 'The analysis could not start on this device.')))
       .finally(() => { reviewing = false; if (replay) render(); });
@@ -341,8 +347,10 @@
   function showBilan(snap) {
     const my = ++bilanId;
     modal({ title: L('Bilan de Maître Sissa', 'Master Sissa’s review'), text: L('Analyse de la partie…', 'Analysing the game…'), actions: [{ label: L('Fermer', 'Close'), ghost: true, onClick: () => { bilanId++; } }] });
-    requestReview(snap.cfg.fen || window.Chess.START_FEN, snap.moves, (done, total) => {
-      if (my === bilanId && !$('modal').hidden) $('modal-text').textContent = L(`Analyse de la partie… ${done} / ${total} coups`, `Analysing the game… ${done} / ${total} moves`);
+    requestReview(snap.cfg.fen || window.Chess.START_FEN, snap.moves, (done, total, sf) => {
+      if (my === bilanId && !$('modal').hidden) $('modal-text').textContent = sf
+        ? L(`Stockfish vérifie les fautes repérées… ${done} / ${total}`, `Stockfish is checking the mistakes found… ${done} / ${total}`)
+        : L(`Analyse de la partie… ${done} / ${total} coups`, `Analysing the game… ${done} / ${total} moves`);
     }).then((r) => { if (my === bilanId && !$('modal').hidden) renderBilan(snap, r); })
       .catch(() => { if (my === bilanId) { closeModal(); toast(L("L'analyse n'a pas pu être lancée sur cet appareil.", 'The analysis could not start on this device.')); } });
   }

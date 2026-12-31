@@ -204,13 +204,22 @@
         else if (wasAnalysed) row.styleProfileFailed = true;
       }
       store.set('archive', arch);
-      if (e.data.ok && !wasAnalysed) recordAnalysis(g, e.data.errors, e.data.captures || []);
-      if (wasAnalysed && e.data.ok) {
-        refreshCoachProgram();
-        if (document.body.dataset.screen === 'home') refreshHome();
+      const finish = () => {
+        if (wasAnalysed && e.data.ok) {
+          refreshCoachProgram();
+          if (document.body.dataset.screen === 'home') refreshHome();
+        }
+        if ($('problems').classList.contains('active')) renderProblems();
+        analyseNext();
+      };
+      // les fautes sont revues par Stockfish avant d'entrer dans le programme et les problèmes personnels
+      if (e.data.ok && !wasAnalysed) {
+        analysing = true;
+        sfFilterErrors(e.data.errors).catch(() => e.data.errors)
+          .then((errors) => { analysing = false; recordAnalysis(g, errors, e.data.captures || []); finish(); });
+        return;
       }
-      if ($('problems').classList.contains('active')) renderProblems();
-      analyseNext();
+      finish();
     };
     aWorker.postMessage({ id: g.id, moves: g.moves, color: g.color });
   }
