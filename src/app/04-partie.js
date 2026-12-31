@@ -195,7 +195,7 @@
     }
   }
   // Flèches de replay et de coach en SVG (plateau 2D et mini-carte)
-  const ARROW_COLORS = { green: '#2ecc40', red: '#e53935', blue: '#2f7bff', violet: '#a855f7' };
+  const ARROW_COLORS = { green: '#2ecc40', red: '#e53935', blue: '#2f7bff', violet: '#a855f7', orange: '#ff9800' };
   function arrowsSvg(arrows) {
     if (!arrows.length) return '';
     const center = (sq) => [(flipped ? 7 - (sq & 7) : sq & 7) + 0.5, (flipped ? 7 - (sq >> 3) : sq >> 3) + 0.5];

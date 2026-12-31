@@ -864,7 +864,7 @@
     }
   }
   // Flèches de replay et de coach en SVG (plateau 2D et mini-carte)
-  const ARROW_COLORS = { green: '#2ecc40', red: '#e53935', blue: '#2f7bff', violet: '#a855f7' };
+  const ARROW_COLORS = { green: '#2ecc40', red: '#e53935', blue: '#2f7bff', violet: '#a855f7', orange: '#ff9800' };
   function arrowsSvg(arrows) {
     if (!arrows.length) return '';
     const center = (sq) => [(flipped ? 7 - (sq & 7) : sq & 7) + 0.5, (flipped ? 7 - (sq >> 3) : sq >> 3) + 0.5];
@@ -1443,7 +1443,7 @@
   }
 
   function commit(from, to, promo) {
-    if (cfg.watch && watchGuess && !watchGuess.uci) { watchSubmitGuess(from, to, promo); return; }
+    if (cfg && cfg.watch && watchGuess && !watchGuess.uci) { watchSubmitGuess(from, to, promo); return; }
     if (!pz && cfg.mode === 'coach' && !result && !judging && colorOf(game.state.board[from]) === cfg.playerColor && window.Coach) { judgeThenPlay(from, to, promo); return; }
     playMove(from, to, promo);
   }
@@ -2640,6 +2640,18 @@
     return { type: 'puzzle', theme: k };
   }
   function nextActivity(force) {
+    // série « même motif » après une faute personnelle
+    if (motifSeries && motifSeries.left > 0) {
+      const row = themeRow(loadCoach(), motifSeries.theme), p = motifPuzzle(motifSeries.theme, row.level);
+      if (p) {
+        motifSeries.left--; motifSeries.seen.push(p.id);
+        const it = { ...p, motif: 3 - motifSeries.left };
+        pz = { kind: 'path', idx: 0, item: it };
+        enterPuzzleMode();
+        return loadItem(it);
+      }
+    }
+    motifSeries = null;
     let act = peekActivity();
     if (act.type === 'none') return modal({
       title: L('Aucune erreur récurrente', 'No recurring mistakes'),
@@ -3057,7 +3069,31 @@
   // Problème tiré d'une de tes parties : tant que tu n'as pas joué, une flèche rouge montre le coup que le maître te rappelle
   function personalMistakeArrows() {
     const m = pz.item && pz.item.personal, uci = m && window.Chess.toFen(game.state) === m.fen && uciOf(m);
-    return uci ? [{ from: window.Chess.sqIndex(uci.slice(0, 2)), to: window.Chess.sqIndex(uci.slice(2, 4)), color: 'red' }] : [];
+    if (!uci) return [];
+    const arrows = [{ from: window.Chess.sqIndex(uci.slice(0, 2)), to: window.Chess.sqIndex(uci.slice(2, 4)), color: 'red' }];
+    // la riposte que ton coup permettait (orange), quand le maître l'a trouvée
+    if (m.kind === 'allowed' && m.punish) arrows.push({ from: window.Chess.sqIndex(m.punish.slice(0, 2)), to: window.Chess.sqIndex(m.punish.slice(2, 4)), color: 'orange' });
+    return arrows;
+  }
+  // Ce qui n'allait pas dans le coup joué, dit avant de chercher : la riposte permise ou l'occasion manquée
+  function personalWhy(m) {
+    const punishSan = (() => {
+      if (!m.punish) return null;
+      try { const g = new Game(m.fen); g.playUci(uciOf(m)); const r = g.playUci(m.punish); return r ? r.san : null; } catch { return null; }
+    })();
+    if (m.kind === 'allowed' && punishSan) return L(`Après ce coup, l'adversaire pouvait répondre ${punishSan} (flèche orange). Cherche un coup qui évite ça.`, `After that move, your opponent could reply ${punishSan} (orange arrow). Find a move that avoids it.`);
+    if (m.kind === 'missed') return L(`Tu avais mieux à jouer : ${PZ[m.theme] ? PZ[m.theme].name.toLowerCase() : ''}. ${PZ[m.theme] ? PZ[m.theme].tip : ''}`, `You had something better: ${PZ[m.theme] ? PZ[m.theme].name.toLowerCase() : ''}. ${PZ[m.theme] ? PZ[m.theme].tip : ''}`);
+    return PZ[m.theme] ? PZ[m.theme].tip : '';
+  }
+  // Une position de ta partie ne reviendra pas telle quelle, mais son motif oui :
+  // après chaque faute personnelle, trois problèmes de la banque avec la même idée.
+  let motifSeries = null;
+  function motifPuzzle(theme, level) {
+    const st = store.get('pzdone', {});
+    const pool = BANK.filter((p) => p.theme === theme && Array.isArray(p.line) && p.line.length && st[p.id] !== 's' && (!motifSeries || !motifSeries.seen.includes(p.id)));
+    if (!pool.length) return null;
+    const dist = (p) => Math.abs((p.rating || p.level * 3 - 1) - level) + Math.random() * 1.2;
+    return pool.map((p) => ({ p, d: dist(p) })).sort((a, b) => a.d - b.d)[0].p;
   }
 
   /* L'entraîneur */
@@ -3251,7 +3287,8 @@
     }
     if (LANG === 'en') {
       const side = game.turn === 'w' ? 'White' : 'Black';
-      if (it.personal) return `Remember your game of ${fmtDate(it.personal.date)}. On move ${it.personal.move}, you played ${it.personal.played} (red arrow). There was better: find it.`;
+      if (it.personal) return `Remember your game of ${fmtDate(it.personal.date)}. On move ${it.personal.move}, you played ${it.personal.played} (red arrow). ${personalWhy(it.personal)}`;
+      if (it.motif) return `Same idea as your mistake, in another position (${it.motif}/3). You play ${side}. ${PZ[it.theme] ? PZ[it.theme].tip : ''}`;
       if (it.theme === 'mat') return `You play ${side}. There is a mate in ${Math.ceil(it.line.length / 2)}. Start by looking at every check.`;
       if (it.theme === 'defense') return `You play ${side}. Your opponent threatens mate. Find the defense.`;
       if (it.theme === 'finale') return `You play ${side}. It's an endgame: find the winning move.`;
@@ -3259,7 +3296,8 @@
       return `You play ${side}. ${goal}`;
     }
     const side = game.turn === 'w' ? 'les Blancs' : 'les Noirs';
-    if (it.personal) return `Souviens-toi de ta partie du ${fmtDate(it.personal.date)}. Au coup ${it.personal.move}, tu as joué ${it.personal.played} (flèche rouge). Il y avait mieux : trouve-le.`;
+    if (it.personal) return `Souviens-toi de ta partie du ${fmtDate(it.personal.date)}. Au coup ${it.personal.move}, tu as joué ${it.personal.played} (flèche rouge). ${personalWhy(it.personal)}`;
+    if (it.motif) return `Même idée que ta faute, dans une autre position (${it.motif}/3). Tu joues ${side}. ${PZ[it.theme] ? PZ[it.theme].tip : ''}`;
     if (it.theme === 'mat') return `Tu joues ${side}. Il y a un mat en ${Math.ceil(it.line.length / 2)}. Commence par regarder tous les échecs.`;
     if (it.theme === 'defense') return `Tu joues ${side}. L'adversaire menace de mater. Trouve la parade.`;
     if (it.theme === 'finale') return `Tu joues ${side}. C'est une finale : trouve le coup gagnant.`;
@@ -3280,6 +3318,7 @@
     $('puzzle-title').textContent = pz.kind === 'themed' ? (pz.themeSession.mode === 'topic' ? trainingTopicName(pz.themeSession.currentTopic) : L('Parcours de problèmes', 'Puzzle path')) : PZ[it.theme].name;
     $('pz-count').textContent = pz.kind === 'themed'
       ? `${L('Problème', 'Puzzle')} ${pz.themeSession.index} · ${trainingTopicName(pz.themeSession.currentTopic || it.theme)} · ${L('difficulté', 'difficulty')} ${Math.round(pz.themeSession.rating)}/${MAX_LEVEL}`
+      : it.motif ? L(`Même motif ${it.motif}/3 · Niveau ${row.level}`, `Same pattern ${it.motif}/3 · Level ${row.level}`)
       : (it.personal ? L('Ta partie · ', 'Your game · ') : '') + `${L('Niveau', 'Level')} ${row.level} · ${row.pending ? L('révision', 'review') : `${Math.min(LEVEL_SET, row.ok + 1)}/${LEVEL_SET}`}`;
     say(promptOf(it));
     setPzStatus('', puzzleTurnText());
@@ -3420,6 +3459,11 @@
       store.set('themeTraining', saved);
     } else {
       const r = recordPuzzle(pz.item, clean);
+      if (pz.item.personal && motifPuzzle(pz.item.theme, r.level)) {
+        motifSeries = { theme: pz.item.theme, left: 3, seen: [] };
+        say(L(`${clean ? 'Bravo, tu as trouvé !' : 'Voilà le bon coup.'} Cette position ne reviendra pas telle quelle dans tes parties, mais l'idée, oui. Je te propose trois positions avec le même motif : appuie sur « Suivant ».`, `${clean ? 'Well done, you found it!' : "That's the right move."} This exact position won't come back in your games, but the idea will. Here are three positions with the same pattern: press “Next”.`), 'happy');
+        return pzButtons();
+      }
       say(r.validated ? L(`Bravo ! Niveau ${r.level} validé en problèmes. Joue maintenant une partie : si mon analyse voit que tu ne refais plus cette faute, tu passes au niveau ${r.level + 1}.`, `Well done! Level ${r.level} validated in puzzles. Now play a game: if my analysis sees you no longer make this mistake, you move up to level ${r.level + 1}.`)
         : clean ? (r.pending ? L('Bravo, bonne révision. Ton niveau sera confirmé par ta prochaine partie.', 'Well done, good review. Your level will be confirmed by your next game.') : L(`Bravo, c'est ça ! ${r.ok}/${LEVEL_SET} pour valider le niveau ${r.level}.`, `Well done, that's it! ${r.ok}/${LEVEL_SET} to validate level ${r.level}.`))
         : L(`Tu y es arrivé, mais avec de l'aide : celui-ci ne compte pas. On reste au niveau ${r.level}.`, `You got there, but with help: this one doesn't count. We stay at level ${r.level}.`), 'happy');
@@ -8400,6 +8444,35 @@
     sfvRelease();
     return kept;
   }
+
+  // Fautes déjà enregistrées avant cette vérification : revues une fois par Stockfish, en arrière-plan,
+  // quelques-unes par séance. Celles qui n'en étaient pas disparaissent, les autres reçoivent la bonne solution.
+  let sfRecheckDone = false;
+  async function sfRecheckMistakes() {
+    if (sfRecheckDone || !sfvAvailable()) return;
+    sfRecheckDone = true;
+    const todo = store.get('mistakes', []).filter((m) => !m.solved && !m.sf && !m.sfChecked).slice(-12)
+      .map((m) => ({ id: m.id, fen: m.fen, played: uciOf(m), line: (m.line || []).slice(), alts: (m.alts || []).slice() }))
+      .filter((e) => e.played);
+    if (!todo.length) return;
+    const kept = await sfFilterErrors(todo.map((e) => ({ ...e })));
+    if (sfvFailed) return;
+    const keptById = new Map(kept.map((e) => [e.id, e]));
+    const all = store.get('mistakes', []);
+    const next = all.filter((m) => !todo.some((e) => e.id === m.id) || keptById.has(m.id)).map((m) => {
+      const e = keptById.get(m.id);
+      if (!e) return m;
+      return Object.assign(m, { line: e.line, alts: e.alts, sfChecked: true, sf: !!e.sf });
+    });
+    store.set('mistakes', next);
+  }
+  // pas pendant une partie, pour ne pas ralentir l'ordinateur adverse
+  (function sfRecheckLater() {
+    setTimeout(() => {
+      if (document.body.dataset.screen === 'game' || document.hidden) return sfRecheckLater();
+      sfRecheckMistakes().catch(() => {});
+    }, 45000);
+  })();
   /* ---------- Replay ---------- */
   const MODE_LABELS = L({ ai: 'Contre ordinateur', coach: 'Partie coachée', local: 'Deux joueurs', free: 'Positions libres', online: 'En ligne' }, { ai: 'Against the computer', coach: 'Coached game', local: 'Two players', free: 'Custom positions', online: 'Online' });
   const RESULT_LABELS = L({ '1-0': 'Victoire des Blancs', '0-1': 'Victoire des Noirs', '1/2-1/2': 'Partie nulle', '*': 'Partie inachevée' }, { '1-0': 'White wins', '0-1': 'Black wins', '1/2-1/2': 'Draw', '*': 'Unfinished game' });

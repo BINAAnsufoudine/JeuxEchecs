@@ -338,6 +338,18 @@
     return { type: 'puzzle', theme: k };
   }
   function nextActivity(force) {
+    // série « même motif » après une faute personnelle
+    if (motifSeries && motifSeries.left > 0) {
+      const row = themeRow(loadCoach(), motifSeries.theme), p = motifPuzzle(motifSeries.theme, row.level);
+      if (p) {
+        motifSeries.left--; motifSeries.seen.push(p.id);
+        const it = { ...p, motif: 3 - motifSeries.left };
+        pz = { kind: 'path', idx: 0, item: it };
+        enterPuzzleMode();
+        return loadItem(it);
+      }
+    }
+    motifSeries = null;
     let act = peekActivity();
     if (act.type === 'none') return modal({
       title: L('Aucune erreur récurrente', 'No recurring mistakes'),

@@ -32,7 +32,7 @@
   }
 
   function commit(from, to, promo) {
-    if (cfg.watch && watchGuess && !watchGuess.uci) { watchSubmitGuess(from, to, promo); return; }
+    if (cfg && cfg.watch && watchGuess && !watchGuess.uci) { watchSubmitGuess(from, to, promo); return; }
     if (!pz && cfg.mode === 'coach' && !result && !judging && colorOf(game.state.board[from]) === cfg.playerColor && window.Coach) { judgeThenPlay(from, to, promo); return; }
     playMove(from, to, promo);
   }

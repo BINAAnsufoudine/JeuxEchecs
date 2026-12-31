@@ -156,3 +156,32 @@
     sfvRelease();
     return kept;
   }
+
+  // Fautes déjà enregistrées avant cette vérification : revues une fois par Stockfish, en arrière-plan,
+  // quelques-unes par séance. Celles qui n'en étaient pas disparaissent, les autres reçoivent la bonne solution.
+  let sfRecheckDone = false;
+  async function sfRecheckMistakes() {
+    if (sfRecheckDone || !sfvAvailable()) return;
+    sfRecheckDone = true;
+    const todo = store.get('mistakes', []).filter((m) => !m.solved && !m.sf && !m.sfChecked).slice(-12)
+      .map((m) => ({ id: m.id, fen: m.fen, played: uciOf(m), line: (m.line || []).slice(), alts: (m.alts || []).slice() }))
+      .filter((e) => e.played);
+    if (!todo.length) return;
+    const kept = await sfFilterErrors(todo.map((e) => ({ ...e })));
+    if (sfvFailed) return;
+    const keptById = new Map(kept.map((e) => [e.id, e]));
+    const all = store.get('mistakes', []);
+    const next = all.filter((m) => !todo.some((e) => e.id === m.id) || keptById.has(m.id)).map((m) => {
+      const e = keptById.get(m.id);
+      if (!e) return m;
+      return Object.assign(m, { line: e.line, alts: e.alts, sfChecked: true, sf: !!e.sf });
+    });
+    store.set('mistakes', next);
+  }
+  // pas pendant une partie, pour ne pas ralentir l'ordinateur adverse
+  (function sfRecheckLater() {
+    setTimeout(() => {
+      if (document.body.dataset.screen === 'game' || document.hidden) return sfRecheckLater();
+      sfRecheckMistakes().catch(() => {});
+    }, 45000);
+  })();
