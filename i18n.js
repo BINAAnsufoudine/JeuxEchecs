@@ -142,6 +142,7 @@
     'Finales de base': 'Basic endgames',
     'Ouvertures': 'Openings',
     'Devine le coup': 'Guess the move',
+    'Défis contre l’ordinateur': 'Challenges against the computer',
     'Replay': 'Replay',
     'Contre ordinateur': 'Against the computer',
     'Ordinateur avec pendule': 'Computer with a clock',

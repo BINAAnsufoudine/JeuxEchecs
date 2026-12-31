@@ -49,6 +49,7 @@
     mat: L('Échec et mat', 'Checkmate'), pat: L('Pat', 'Stalemate'), materiel: L('Matériel insuffisant', 'Insufficient material'),
     '50coups': L('Règle des 50 coups', '50-move rule'), repetition: L('Triple répétition', 'Threefold repetition'), abandon: L('Abandon', 'Resignation'), import: L('Partie importée', 'Imported game'),
     temps: L('Temps écoulé', 'Time out'), deconnexion: L('Connexion perdue (nulle)', 'Connection lost (draw)'), accord: L('Nulle par accord', 'Draw by agreement'),
+    challenge: L('Défi terminé', 'Challenge over'),
   };
 
   /* Stockage (peut être indisponible : navigation privée, etc.) */

@@ -77,6 +77,7 @@
     animateNext = true;
     advanceLocalClockAfterMove();
     if (result) return;
+    if (cfg.challenge && challengeRejects(res)) return;
     if (cfg.mode === 'coach' && colorOf(res.move.piece) === cfg.playerColor) coachHintLevel = 0;
     const st = game.status();
     if (st.over) {
@@ -97,6 +98,7 @@
     }
     render();
     save();
+    if (!result && cfg.challenge && challengeLimitReached()) return challengeStop();
     if (!result) maybeAiMove();
   }
 
@@ -153,8 +155,8 @@
         onlineReward(outcome, !!g.tournamentId);
         updateGrade(outcome, cfg.playerColor === 'w' ? g.black : g.white);
       }
-    } else if (cfg.fromWatch) {
-      // partie reprise en main depuis IA contre IA : ne compte pas
+    } else if (cfg.fromWatch || cfg.challenge) {
+      // partie reprise en main depuis IA contre IA, ou défi contre l'ordinateur : ne compte pas
     } else if (cfg.mode !== 'local' && cfg.fen) {
       // position libre ou finale contre l'ordinateur : comptée aussi pour l'Elo (seules les parties à deux sur un appareil ne comptent pas)
       updatePlayerRating(LEVEL_ELO[cfg.level] || 600, outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0, 32, 'games');
@@ -172,6 +174,7 @@
       }
     }
     (outcome === 'win' ? sounds.win : outcome === 'loss' ? sounds.lose : sounds.draw)();
+    if (cfg.challenge) { challengeEnd(outcome); return; }
     const drill = cfg.drill && (window.TRAINER ? window.TRAINER.ENDGAMES.find((x) => x.id === cfg.drill) : null);
     const drillOk = drill && (drill.goal === 'draw' ? outcome === 'draw' : outcome === 'win');
     if (drillOk) { lessonReward(`end:${drill.id}`); const d = store.get('trainDone', {}); d[`end:${drill.id}`] = Date.now(); store.set('trainDone', d); }
@@ -324,7 +327,7 @@
       if (!thinking) return;
       // En partie coachée, le coach finit de parler avant de jouer
       if (cfg.mode === 'coach' && speechBusy()) { setTimeout(launch, 200); return; }
-      const book = cfg.watch ? watchBookMove() : championBookMove();
+      const book = cfg.watch ? watchBookMove() : cfg.challenge ? challengeBookMove() : championBookMove();
       if (book) {
         const res = game.playUci(book);
         if (res) { thinking = false; afterMove(res); return; }

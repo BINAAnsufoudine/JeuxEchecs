@@ -310,8 +310,8 @@
     }).catch(() => { box.innerHTML = `<p class="level-help">${L('Classement indisponible pour le moment.', 'Ranking unavailable right now.')}</p>`; });
   }
   let trainSection = 'daily';
-  const TRAIN_TITLES = L({ kidhub: 'Mode enfant', kids: 'Tuto débutant', tutorial: 'Tutoriel débutant', lesson: 'Leçon du jour', daily: 'Défi du jour', mates: 'Les mats', endgames: 'Finales de base', openings: 'Ouvertures', famous: 'Devine le coup' },
-    { kidhub: 'Children’s mode', kids: 'Beginner tutorial', tutorial: 'Beginner tutorial', lesson: 'Lesson of the day', daily: 'Daily challenge', mates: 'Checkmates', endgames: 'Basic endgames', openings: 'Openings', famous: 'Guess the move' });
+  const TRAIN_TITLES = L({ kidhub: 'Mode enfant', kids: 'Tuto débutant', tutorial: 'Tutoriel débutant', lesson: 'Leçon du jour', daily: 'Défi du jour', mates: 'Les mats', endgames: 'Finales de base', openings: 'Ouvertures', famous: 'Devine le coup', challenges: 'Défis contre l’ordinateur' },
+    { kidhub: 'Children’s mode', kids: 'Beginner tutorial', tutorial: 'Beginner tutorial', lesson: 'Lesson of the day', daily: 'Daily challenge', mates: 'Checkmates', endgames: 'Basic endgames', openings: 'Openings', famous: 'Guess the move', challenges: 'Challenges against the computer' });
   const TRAIN_HELP = L({
     kidhub: 'Choisis ce que tu veux faire : apprendre les pièces avec Maître Sissa, jouer contre l’ordinateur, ou jouer avec un copain.',
     kids: 'Apprends les pièces une par une avec Maître Sissa : écoute son histoire, puis attrape les étoiles. Chaque étape réussie ouvre la suivante.',
@@ -322,6 +322,7 @@
     endgames: 'Apprends la méthode, puis joue la position contre l\'ordinateur au plus haut niveau.',
     openings: 'Découvre les coups d\'une ouverture, puis rejoue-les de mémoire. Elles reviennent à réviser au bon moment.',
     famous: 'Prends la place d\'un champion dans sa partie la plus célèbre et devine ses coups.',
+    challenges: 'Des finales, des ouvertures et des milieux de jeu à jouer contre l’ordinateur, notés de 0 à 3 étoiles.',
   }, {
     kidhub: 'Choose what you want to do: learn the pieces with Master Sissa, play against the computer, or play with a friend.',
     kids: 'Learn the pieces one by one with Master Sissa: listen to his story, then catch the stars. Each stage you finish opens the next one.',
@@ -332,6 +333,7 @@
     endgames: 'Learn the method, then play the position against the computer at its highest level.',
     openings: 'Discover the moves of an opening, then replay them from memory. They come back for review at the right time.',
     famous: 'Take a champion\'s place in their most famous game and guess their moves.',
+    challenges: 'Endgames, openings and middlegames to play against the computer, rated from 0 to 3 stars.',
   });
   const BEGINNER_PATH = [
     { number: 3, id: 'basics', title: L('Échecs : application tutoriel pour prendre de bonnes bases', 'Chess: a tutorial app for learning the basics'), description: L('Découvre les règles, l’échiquier et les pièces.', 'Learn the rules, the board and the pieces.') },
@@ -433,6 +435,7 @@
       const sub = `${L('Avec les', 'With')} ${sideName(o.color)} · ${!r ? L('nouvelle', 'new') : due ? L('à réviser', 'to review') : L(`révision dans ${Math.max(1, Math.round((r.due - now) / DAY))} j`, `review in ${Math.max(1, Math.round((r.due - now) / DAY))} d`)} · ${L(`Utilisation ${usage} · Maîtrise ${mastery}`, `Used ${usage} · Mastery ${mastery}`)}`;
       return item(`open:${o.id}`, o.name, `${sub} · ${drillMotifText('open', o.id)}`, r && r.stage && !due ? ok : '');
     }).join('')}</div>`;
+    if (section === 'challenges') html += challengesHtml();
     if (section === 'famous') html += `<div class="replay-items">${TR.FAMOUS.map((f) => item(`famous:${f.id}`, f.name, `${f.players}${done[`famous:${f.id}`] != null ? L(` · record : ${done[`famous:${f.id}`]} coups trouvés`, ` · best: ${done[`famous:${f.id}`]} moves found`) : ''}`)).join('')}</div>`;
     $('train-body').innerHTML = html;
     if (section === 'daily') { if (d.finished && !d.sent) sendDailyScore(d); loadDailyBoard(); }
@@ -451,6 +454,7 @@
     if (kind === 'end') return startEndgame(TR.ENDGAMES.find((x) => x.id === id));
     if (kind === 'open') return startOpening(TR.OPENINGS.find((x) => x.id === id));
     if (kind === 'famous') return startFamous(TR.FAMOUS.find((x) => x.id === id));
+    if (kind === 'chal') return startChallenge(b.dataset.train.slice(5).replace(/\|/g, ':'));
   });
   $('btn-train-menu').onclick = () => {
     const open = $('train-submenu').hidden;

@@ -1601,3 +1601,6 @@ body.kid-mode .replay-item strong { font-size: 1.1rem; }
 .about-qr { margin: 16px auto 4px; text-align: center; }
 .about-qr img { display: block; margin: 0 auto 8px; width: 180px; height: 180px; border-radius: 10px; background: #fff; padding: 6px; }
 .about-qr figcaption { font-size: 0.85rem; color: var(--muted); }
+
+.chal-stars { color: var(--muted); letter-spacing: 1px; margin-left: 4px; }
+.chal-stars.got { color: var(--accent); }
