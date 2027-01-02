@@ -1604,3 +1604,8 @@ body.kid-mode .replay-item strong { font-size: 1.1rem; }
 
 .chal-stars { color: var(--muted); letter-spacing: 1px; margin-left: 4px; }
 .chal-stars.got { color: var(--accent); }
+
+/* Problème terminé sans mat : continuer la partie */
+.pz-continue { display: block; width: 100%; margin-top: 10px; }
+.pz-continue[hidden] { display: none; }
+.continue-box select { width: 100%; margin-bottom: 8px; }

@@ -155,8 +155,8 @@
         onlineReward(outcome, !!g.tournamentId);
         updateGrade(outcome, cfg.playerColor === 'w' ? g.black : g.white);
       }
-    } else if (cfg.fromWatch || cfg.challenge) {
-      // partie reprise en main depuis IA contre IA, ou défi contre l'ordinateur : ne compte pas
+    } else if (cfg.fromWatch || cfg.challenge || cfg.fromPuzzle) {
+      // partie reprise en main depuis IA contre IA, défi contre l'ordinateur, ou suite d'un problème : ne compte pas
     } else if (cfg.mode !== 'local' && cfg.fen) {
       // position libre ou finale contre l'ordinateur : comptée aussi pour l'Elo (seules les parties à deux sur un appareil ne comptent pas)
       updatePlayerRating(LEVEL_ELO[cfg.level] || 600, outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0, 32, 'games');
@@ -188,7 +188,7 @@
       : sideNames(cfg);
     // L'analyse démarre tout de suite : le bilan est souvent prêt quand on l'ouvre
     if ((cfg.watch || (cfg.mode !== 'local' && cfg.mode !== 'online')) && snap.moves.length >= 8) {
-      const counts = !cfg.watch && !cfg.fromWatch;
+      const counts = !cfg.watch && !cfg.fromWatch && !cfg.fromPuzzle;
       requestReview(cfg.fen || window.Chess.START_FEN, snap.moves).then((r) => { if (counts && r) recordGamePerf(r.marks, snap.cfg.playerColor, snap.cfg.fen); }).catch(() => {});
     }
     if (cfg.mode === 'local' && !replay) {

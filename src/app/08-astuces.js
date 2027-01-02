@@ -610,6 +610,39 @@
     rb.hidden = !(demoStep && demoStep.demoMoves && demoStep.demoMoves.length);
     rb.disabled = !!pz.locked;
     $('pz-next').disabled = !canSkipLessonStep() && !pz.done;
+    continueButton().hidden = !canContinuePuzzle();
+  }
+  /* ---------- Problème terminé sans mat : continuer la partie contre l'ordinateur, ou entre deux ordinateurs ---------- */
+  const canContinuePuzzle = () => !!(pz && pz.done && pz.item && pz.item.line && game && !game.status().over && !(pz.kind === 'lesson' && pz.locked));
+  function continueButton() {
+    let b = $('pz-continue');
+    if (!b) {
+      b = document.createElement('button'); b.id = 'pz-continue'; b.type = 'button'; b.className = 'btn primary pz-continue';
+      b.textContent = L('▶ Continuer la partie', '▶ Play on');
+      b.onclick = continuePuzzleGame;
+      $('pz-next').closest('.learning-controls').appendChild(b);
+    }
+    return b;
+  }
+  function continuePuzzleGame() {
+    if (!canContinuePuzzle()) return;
+    const fen = window.Chess.toFen(game.state), me = new Game(pz.item.fen).turn;
+    const levelSelect = (key, value, label) => `<label class="field-label">${escHtml(label)}</label><select class="profile-name-input" data-cont="${key}">${Array.from({ length: MAX_GAME_LEVEL }, (_, i) => i + 1).map((l) => `<option value="${l}" ${l === value ? 'selected' : ''}>${LEVEL_NAMES[l]} (Elo ${LEVEL_ELO[l]})</option>`).join('')}</select>`;
+    const body = document.createElement('div');
+    body.className = 'continue-box';
+    body.innerHTML = `<p class="level-help"><strong>${escHtml(L('Contre l’ordinateur', 'Against the computer'))}</strong> · ${escHtml(L(`tu gardes les ${me === 'w' ? 'Blancs' : 'Noirs'}`, `you keep ${me === 'w' ? 'White' : 'Black'}`))}</p>${levelSelect('ai', setup.level, L('Niveau de l’ordinateur', 'Computer level'))}
+      <p class="level-help"><strong>${escHtml(L('Entre deux ordinateurs', 'Computer against computer'))}</strong></p>${levelSelect('w', setup.levelW, L('Niveau de l’ordinateur des Blancs', 'White computer level'))}${levelSelect('b', setup.levelB, L('Niveau de l’ordinateur des Noirs', 'Black computer level'))}`;
+    const val = (k) => Math.max(1, Math.min(MAX_GAME_LEVEL, +body.querySelector(`[data-cont="${k}"]`).value || 1));
+    modal({
+      title: L('Continuer la partie', 'Play on'),
+      text: L('La position du problème devient le début d’une partie. Elle ne compte pas pour ton Elo.', 'The puzzle position becomes the start of a game. It does not count for your Elo.'),
+      body,
+      actions: [
+        { label: L('Jouer contre l’ordinateur', 'Play the computer'), primary: true, onClick: () => { const lv = val('ai'); startGame({ mode: 'ai', playerColor: me, level: lv, fen, fromPuzzle: true }, [], null, me === 'b'); $('game-title').textContent = `${L('Suite du problème', 'Puzzle continued')} · ${LEVEL_NAMES[lv]}`; } },
+        { label: L('Regarder deux ordinateurs', 'Watch two computers'), onClick: () => { const w = val('w'), b = val('b'); startGame({ mode: 'local', watch: true, playerColor: 'w', level: w, levelW: w, levelB: b, fen, fromPuzzle: true }, [], null, me === 'b'); $('game-title').textContent = `${L('Suite du problème', 'Puzzle continued')} · ${LEVEL_NAMES[w]} – ${LEVEL_NAMES[b]}`; } },
+        { label: L('Annuler', 'Cancel'), ghost: true },
+      ],
+    });
   }
   // Libellé du bouton du bas pendant un cours, et la phrase de l'entraîneur qui invite à l'utiliser
   function lessonNextLabel() {
